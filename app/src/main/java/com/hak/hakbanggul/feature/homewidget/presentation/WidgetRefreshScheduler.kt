@@ -41,7 +41,8 @@ class WidgetRefreshScheduler @Inject constructor(
         if (placedCount() == 0) workManager.cancelUniqueWork(PERIODIC_WORK)
     }
 
-    // 새로 고침을 누름: 같은 작업이 있거나 돌고 있으면 넣지 않는다. 연결 조건은 붙이지 않는다(연결이 없으면 곧 실패해 버튼으로 돌아온다).
+    // 새로 고침을 누름: 이름 없이 넣는다. 진행 표시가 멈춘 뒤에도 앞 작업은 섹터를 다 받을 때까지 돌므로, 그동안 다시 누른 것도 작업으로 들어가야 한다.
+    // 겹쳐 누른 것은 WidgetRefreshCoordinator가 막는다. 연결 조건은 붙이지 않는다(연결이 없으면 곧 실패해 버튼으로 돌아온다).
     // Android 12 이상에서는 급한 작업으로 넣어 절전 중이어도 곧 돌게 한다. 그보다 낮으면 앱이 깨어 있는 동안 곧바로 돈다.
     fun requestManualRefresh() {
         val builder = OneTimeWorkRequestBuilder<WidgetRefreshWorker>()
@@ -49,7 +50,7 @@ class WidgetRefreshScheduler @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
-        workManager.enqueueUniqueWork(MANUAL_WORK, ExistingWorkPolicy.KEEP, builder.build())
+        workManager.enqueue(builder.build())
     }
 
     // 앱을 바꿈: 놓인 작은 위젯과 큰 위젯을 합쳐 하나라도 있으면 받는 작업을 하나 넣는다(같은 작업이 있으면 그대로).
@@ -91,7 +92,6 @@ class WidgetRefreshScheduler @Inject constructor(
         // Glance가 쓰는 작업 이름과 겹치지 않게 앱의 이름을 앞에 붙인다.
         const val PERIODIC_WORK = "hakbanggul.homewidget.refresh.periodic"
         const val FIRST_PLACED_WORK = "hakbanggul.homewidget.refresh.first_placed"
-        const val MANUAL_WORK = "hakbanggul.homewidget.refresh.manual"
         const val APP_UPDATED_WORK = "hakbanggul.homewidget.refresh.app_updated"
         const val PERIOD_HOURS = 6L
     }

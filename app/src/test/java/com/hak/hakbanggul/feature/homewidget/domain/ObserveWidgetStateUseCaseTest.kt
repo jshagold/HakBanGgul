@@ -622,4 +622,32 @@ class ObserveWidgetStateUseCaseTest {
         f.repository.setStored(dataA().removeSeries("SMH"), f.now.minusSeconds(3600))
         assertEquals(WidgetState(ASSESSMENT_A, ENABLED), firstWith(f))
     }
+
+    // 잇달아 같은 값은 하나로 본다.
+    private fun <T> List<T>.dedup(): List<T> = filterIndexed { i, v -> i == 0 || this[i - 1] != v }
+
+    @Test
+    fun `R-40 섹터를 받는 중이어도 버튼으로 돌아오고 판정이 새 값이다`() = runTest {
+        val f = fixture().apply { twoPerBatchBadSource() }
+        val wait = f.holdBatch("SPY")
+        f.start()
+        val states = collect(f)
+        runCurrent()
+
+        launchManual(f)
+        runCurrent()
+        assertEquals(1, f.repository.saveCalls.size)
+        assertEquals(WidgetState(ASSESSMENT_A, IN_PROGRESS), states.last())
+
+        wait.complete(Unit)
+        runCurrent()
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertTrue(f.refresher.state.value.isRefreshing)
+
+        advanceUntilIdle()
+        assertEquals(65_000L, testScheduler.currentTime)
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertEquals(listOf(ASSESSMENT_A, ASSESSMENT_NEUTRAL), states.contents().dedup())
+        assertEquals(listOf(ENABLED, IN_PROGRESS, ENABLED), states.map { it.refreshButton }.dedup())
+    }
 }

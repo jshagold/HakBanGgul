@@ -87,7 +87,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
         )
         requestRefresh = RequestRefreshUseCase(refresher)
         observeRefreshState = ObserveRefreshStateUseCase(refresher)
-        coordinator = WidgetRefreshCoordinator(requestRefresh)
+        coordinator = WidgetRefreshCoordinator(requestRefresh, observeRefreshState)
         testScope.runCurrent()
     }
 

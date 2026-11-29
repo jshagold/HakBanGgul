@@ -27,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.TWO_PER_BATCH
 import java.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -387,5 +388,181 @@ class WidgetRefreshCoordinatorTest {
 
         assertTrue(job.isCompleted)
         assertTrue(seen.none { it })
+    }
+
+    // 전체 시장의 값을 받은 때 눌러 받는 중을 풂 (위젯 버전업-002)
+
+    // 누름: 다른 범위에서 MANUAL로 청하고, 돌아온 가상 시간을 남긴다(돌아오지 않았으면 null).
+    private class Press(val job: Job) {
+        var returnedAt: Long? = null
+    }
+
+    private fun TestScope.press(f: WidgetTestFixture): Press {
+        val caller = CoroutineScope(Job() + StandardTestDispatcher(testScheduler))
+        lateinit var p: Press
+        val job = caller.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            f.coordinator.request(MANUAL)
+            p.returnedAt = testScheduler.currentTime
+        }
+        p = Press(job)
+        job.start()
+        return p
+    }
+
+    private fun WidgetTestFixture.twoPerBatchEtfsStale() {
+        pacing = TWO_PER_BATCH
+        setEtfsStale()
+    }
+
+    private fun TestScope.collectManual(f: WidgetTestFixture): List<Boolean> {
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.coordinator.isManualRefreshing.toList(seen) }
+        return seen
+    }
+
+    @Test
+    fun `R-39 R-40 전체 시장의 값을 받은 때 풀리고 청은 받기가 끝날 때까지 기다린다`() = runTest {
+        val f = fixture().apply { twoPerBatchEtfsStale() }
+        val wait = f.holdBatch("SPY")
+        f.start()
+        val seen = collectManual(f)
+
+        val p = press(f)
+        runCurrent()
+        assertTrue(f.coordinator.isManualRefreshing.value)
+        assertEquals(2, f.fetchCount)
+
+        wait.complete(Unit)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        assertEquals(null, p.returnedAt)
+        assertTrue(f.refresher.state.value.isRefreshing)
+
+        advanceUntilIdle()
+        assertEquals(65_000L, p.returnedAt)
+        assertEquals(3, f.fetchCount)
+        assertEquals(listOf(false, true, false), seen)
+    }
+
+    @Test
+    fun `R-39 앱에서 받는 중이고 전체 시장의 값을 받기 전에 누르면 받은 때 풀린다`() = runTest {
+        val f = fixture().apply { twoPerBatchEtfsStale() }
+        val wait = f.holdBatch("SPY")
+        f.start()
+        f.refresher.refresh()
+        runCurrent()
+
+        val p = press(f)
+        runCurrent()
+        assertTrue(f.coordinator.isManualRefreshing.value)
+
+        wait.complete(Unit)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        assertEquals(null, p.returnedAt)
+
+        advanceUntilIdle()
+        assertEquals(65_000L, p.returnedAt)
+        assertEquals(3, f.fetchCount)
+    }
+
+    @Test
+    fun `R-39 앱에서 받는 중이고 전체 시장의 값을 이미 받은 뒤 누르면 1초 뒤 풀린다`() = runTest {
+        val f = fixture().apply { twoPerBatchEtfsStale(); start() }
+        f.refresher.refresh()
+        runCurrent()
+        assertTrue(f.refresher.state.value.broadMarketReceived)
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        val p = press(f)
+        runCurrent()
+        advanceTimeBy(999)
+        runCurrent()
+        assertTrue(f.coordinator.isManualRefreshing.value)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        assertEquals(null, p.returnedAt)
+
+        advanceUntilIdle()
+        assertEquals(65_000L, p.returnedAt)
+        assertEquals(3, f.fetchCount)
+    }
+
+    @Test
+    fun `R-39 앞 청이 받기가 끝나 돌아와도 뒤 누름의 1초를 끊지 않는다`() = runTest {
+        val f = fixture().apply { twoPerBatchEtfsStale(); start() }
+
+        val first = press(f)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        advanceTimeBy(64_500)
+        runCurrent()
+
+        val second = press(f)
+        runCurrent()
+        assertTrue(f.coordinator.isManualRefreshing.value)
+
+        advanceTimeBy(500)
+        runCurrent()
+        assertEquals(65_000L, first.returnedAt)
+        assertTrue(f.coordinator.isManualRefreshing.value)
+
+        advanceTimeBy(500)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        assertTrue(first.returnedAt != null && first.returnedAt!! <= 65_500L)
+        assertTrue(second.returnedAt != null && second.returnedAt!! <= 65_500L)
+        assertEquals(3, f.fetchCount)
+    }
+
+    @Test
+    fun `R-39 전체 시장의 값을 받지 못하면 받기가 끝날 때까지 눌러 받는 중이다`() = runTest {
+        val f = fixture().apply { twoPerBatchEtfsStale() }
+        f.failBatch("SPY")
+        f.start()
+
+        val p = press(f)
+        runCurrent()
+        advanceTimeBy(64_999)
+        runCurrent()
+        assertTrue(f.coordinator.isManualRefreshing.value)
+        assertEquals(null, p.returnedAt)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(f.coordinator.isManualRefreshing.value)
+        assertEquals(65_000L, p.returnedAt)
+    }
+
+    // 시작한 때 2분 전, 끝낸 때 finishedSecondsAgo초 전, ETF 넷이 최신이 아님
+    private fun TestScope.finishedAgo(finishedSecondsAgo: Long): WidgetTestFixture {
+        val f = fixture()
+        f.setEtfsStale()
+        f.repository.lastStartedAt = f.now.minusSeconds(120)
+        f.repository.stamps[RefreshStamp.FINISHED] = f.now.minusSeconds(finishedSecondsAgo)
+        f.start()
+        return f
+    }
+
+    @Test
+    fun `R-41 R-35 끝낸 지 30초면 받지 않고 1초 뒤에 풀린다`() = runTest {
+        assertReleasedAfterOneSecond(finishedAgo(30))
+    }
+
+    @Test
+    fun `R-41 R-35 끝낸 지 꼭 60초면 받지 않는다`() = runTest {
+        val f = finishedAgo(60)
+        requestAndWait(f, MANUAL)
+        assertEquals(0, f.fetchCount)
+    }
+
+    @Test
+    fun `R-41 R-35 끝낸 지 61초면 받는다`() = runTest {
+        val f = finishedAgo(61)
+        requestAndWait(f, MANUAL)
+        assertEquals(2, f.fetchCount)
     }
 }
