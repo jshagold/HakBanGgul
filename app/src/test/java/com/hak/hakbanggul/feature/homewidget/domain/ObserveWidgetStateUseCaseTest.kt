@@ -12,6 +12,9 @@ import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.DISABLED
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.ENABLED
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.IN_PROGRESS
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.ASSESSMENT_A
+import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.ASSESSMENT_NEUTRAL
+import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.TWO_PER_BATCH
+import com.hak.hakbanggul.feature.marketmood.domain.RefreshState
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.BUFFER_RULES
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.MIDDLE_50
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.bufferData
@@ -469,5 +472,154 @@ class ObserveWidgetStateUseCaseTest {
         val f = fixture()
         f.repository.setStored(dataA().removeSeries(MoodTestData.REAL_YIELD), f.now.minusSeconds(3600))
         assertEquals(WidgetState(NotReceived, ENABLED), firstWith(f))
+    }
+
+    // 받는 동안 판정을 그대로 두기 (위젯 버전업-002)
+
+    // 두 개씩, ETF 넷이 최신이 아님, 나쁜 출처
+    private fun WidgetTestFixture.twoPerBatchBadSource() {
+        pacing = TWO_PER_BATCH
+        setEtfsStale()
+        useBadSource()
+    }
+
+    // 위젯을 거치지 않고 ObserveMoodUseCase로 직접 받은 지금의 판정
+    private suspend fun TestScope.directMood(f: WidgetTestFixture) = ObserveMoodUseCase(
+        f.rulesRepository,
+        f.repository,
+        MoodCalculator(RegimeCalculator(), ValuationCalculator()),
+        UnconfinedTestDispatcher(testScheduler),
+    )().first()
+
+    private fun TestScope.collectRefreshStates(f: WidgetTestFixture): List<RefreshState> {
+        val seen = mutableListOf<RefreshState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.observeRefreshState().toList(seen) }
+        return seen
+    }
+
+    @Test
+    fun `R-17 R-19 전체 시장의 값을 받기 전에는 그대로이고 받으면 섹터를 기다리지 않고 바뀐다`() = runTest {
+        val f = fixture().apply { twoPerBatchBadSource() }
+        val wait = f.holdBatch("SPY")
+        f.start()
+        val states = collect(f)
+        runCurrent()
+        assertEquals(listOf(WidgetState(ASSESSMENT_A, ENABLED)), states)
+
+        f.refresher.refresh()
+        runCurrent()
+        // 0초에 FRED가 저장되었다.
+        assertEquals(0L, testScheduler.currentTime)
+        assertEquals(1, f.repository.saveCalls.size)
+        assertTrue(f.repository.saveCalls.single().values.keys.none { it in MoodTestData.STOCKS })
+        assertTrue(f.refresher.state.value.isRefreshing)
+        assertFalse(f.refresher.state.value.broadMarketReceived)
+        // 중간 판정이 있다.
+        assertEquals(MarketStage.NEUTRAL, directMood(f)!!.displayedStage)
+        assertEquals(listOf(WidgetState(ASSESSMENT_A, ENABLED)), states)
+
+        wait.complete(Unit)
+        runCurrent()
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertEquals(0L, testScheduler.currentTime)
+        assertTrue(f.refresher.state.value.isRefreshing)
+
+        advanceTimeBy(64_999)
+        runCurrent()
+        assertTrue(f.refresher.state.value.isRefreshing)
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(f.refresher.state.value.isRefreshing)
+        advanceUntilIdle()
+        assertEquals(listOf(ASSESSMENT_A, ASSESSMENT_NEUTRAL), states.contents())
+    }
+
+    @Test
+    fun `R-17 SPY가 최신이면 FRED를 받은 때 바뀐다`() = runTest {
+        val f = fixture().apply {
+            pacing = TWO_PER_BATCH
+            repository.setFetchedAt(listOf("QQQ", "SMH", "XLK"), null)
+            useBadSource()
+        }
+        val wait = f.holdBatch("QQQ")
+        f.start()
+        val states = collect(f)
+        runCurrent()
+
+        f.refresher.refresh()
+        runCurrent()
+        assertEquals(1, f.repository.saveCalls.size)
+        assertTrue(f.refresher.state.value.broadMarketReceived)
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertTrue(f.refresher.state.value.isRefreshing)
+
+        wait.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf(ASSESSMENT_A, ASSESSMENT_NEUTRAL), states.contents())
+    }
+
+    @Test
+    fun `R-19 전체 시장의 값을 받지 못하면 받기가 끝날 때까지 그대로다`() = runTest {
+        val f = fixture().apply { twoPerBatchBadSource() }
+        f.failBatch("SPY")
+        f.start()
+        val refreshStates = collectRefreshStates(f)
+        val states = collect(f)
+        runCurrent()
+
+        f.refresher.refresh()
+        runCurrent()
+        advanceTimeBy(64_999)
+        runCurrent()
+        assertTrue(f.refresher.state.value.isRefreshing)
+        assertTrue(refreshStates.none { it.broadMarketReceived })
+        assertEquals(listOf(ASSESSMENT_A), states.contents())
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(f.refresher.state.value.isRefreshing)
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertEquals(listOf(ASSESSMENT_A, ASSESSMENT_NEUTRAL), states.contents())
+    }
+
+    @Test
+    fun `R-18 받는 동안에도 키의 변화는 바로이고 돌아오면 고르는 판정이다`() = runTest {
+        val f = fixture().apply { twoPerBatchBadSource() }
+        val wait = f.holdBatch("SPY")
+        f.start()
+        val states = collect(f)
+        runCurrent()
+        f.refresher.refresh()
+        runCurrent()
+        assertEquals(1, f.repository.saveCalls.size)
+
+        f.keys.set(FRED, MISSING)
+        runCurrent()
+        assertEquals(WidgetState(KeyGuide, DISABLED), states.last())
+        f.keys.set(FRED, AVAILABLE)
+        runCurrent()
+        assertEquals(WidgetState(ASSESSMENT_A, ENABLED), states.last())
+        assertEquals(2, f.fetchCount)
+
+        wait.complete(Unit)
+        runCurrent()
+        assertEquals(WidgetState(ASSESSMENT_NEUTRAL, ENABLED), states.last())
+        assertEquals(
+            listOf(
+                WidgetState(ASSESSMENT_A, ENABLED),
+                WidgetState(KeyGuide, DISABLED),
+                WidgetState(ASSESSMENT_A, ENABLED),
+                WidgetState(ASSESSMENT_NEUTRAL, ENABLED),
+            ),
+            states,
+        )
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `R-31 섹터의 값이 없어도 판정이다`() = runTest {
+        val f = fixture()
+        f.repository.setStored(dataA().removeSeries("SMH"), f.now.minusSeconds(3600))
+        assertEquals(WidgetState(ASSESSMENT_A, ENABLED), firstWith(f))
     }
 }

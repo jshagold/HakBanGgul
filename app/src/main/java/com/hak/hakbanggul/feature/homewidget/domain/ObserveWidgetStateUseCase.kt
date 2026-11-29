@@ -30,6 +30,7 @@ class ObserveWidgetStateUseCase @Inject constructor(
     private data class Inputs(
         val mood: MoodAssessment?,
         val isRefreshing: Boolean,
+        val broadMarketReceived: Boolean,
         val keyMissingOrInvalid: Boolean,
         val isManualRefreshing: Boolean,
     )
@@ -40,6 +41,9 @@ class ObserveWidgetStateUseCase @Inject constructor(
         var shown: WidgetContent? = null
         var isManualRefreshing = false
         var pendingNotReceived: Job? = null
+        // 표를 고를 때 쓰는 판정. 받는 중이고 전체 시장의 값을 받기 전에는 바꾸지 않아, 받는 도중의 중간 판정(새 FRED와 옛 SPY 등)을 보이지 않는다.
+        var chosenMood: MoodAssessment? = null
+        var started = false
 
         suspend fun sendCurrent() {
             val content = shown ?: return
@@ -49,9 +53,12 @@ class ObserveWidgetStateUseCase @Inject constructor(
         inputs().collect { input ->
             lock.withLock {
                 isManualRefreshing = input.isManualRefreshing
+                // 처음 값은 받는 중이어도 그때의 판정을 고른다. 그 뒤로는 받는 중이 아니거나 전체 시장의 값을 받았을 때만 바꾼다.
+                if (!started || !input.isRefreshing || input.broadMarketReceived) chosenMood = input.mood
+                started = true
                 val current = shown
-                // 받는 중이고 판정이 없으면 전에 내준 것을 그대로 둔다. 처음 내주는 값은 표대로다.
-                val target = if (current != null && input.isRefreshing && input.mood == null) current else select(input)
+                // 받는 중이고 고르는 판정이 없으면 전에 내준 것을 그대로 둔다. 처음 내주는 값은 표대로다.
+                val target = if (current != null && input.isRefreshing && chosenMood == null) current else select(input, chosenMood)
                 if (target == WidgetContent.NotReceived && current != null && current != WidgetContent.NotReceived) {
                     // 받지 못함으로 바뀌는 것은 0.5초 뒤에도 여전히 받지 못함일 때에만 내준다.
                     if (pendingNotReceived == null) {
@@ -83,16 +90,16 @@ class ObserveWidgetStateUseCase @Inject constructor(
         val keys: Flow<Boolean> = combine(DataSource.entries.map { apiKeyProvider.observeAvailability(it) }) { all ->
             all.any { it == ApiKeyAvailability.MISSING || it == ApiKeyAvailability.INVALID }
         }
-        val refreshing: Flow<Boolean> = observeRefreshState().map { it.isRefreshing }
+        val refreshing = observeRefreshState().map { it.isRefreshing to it.broadMarketReceived }
         return combine(mood, refreshing, keys, coordinator.isManualRefreshing) { m, r, k, manual ->
-            Inputs(mood = m, isRefreshing = r, keyMissingOrInvalid = k, isManualRefreshing = manual)
+            Inputs(mood = m, isRefreshing = r.first, broadMarketReceived = r.second, keyMissingOrInvalid = k, isManualRefreshing = manual)
         }
     }
 
-    // 표에서 고른다(위 행이 먼저). 판정의 다른 값은 쓰지 않는다.
-    private fun select(input: Inputs): WidgetContent = when {
+    // 표에서 고른다(위 행이 먼저). 키의 상태는 그대로 두지 않고 그때의 것을, 판정은 고르는 판정을 쓴다. 판정의 다른 값은 쓰지 않는다.
+    private fun select(input: Inputs, mood: MoodAssessment?): WidgetContent = when {
         input.keyMissingOrInvalid -> WidgetContent.KeyGuide
-        input.mood != null -> assessment(input.mood)
+        mood != null -> assessment(mood)
         else -> WidgetContent.NotReceived
     }
 

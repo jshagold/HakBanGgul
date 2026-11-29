@@ -12,6 +12,7 @@ import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.ENABLED
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetState
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.BUFFER_RULES
+import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.TWO_PER_BATCH
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.MIDDLE_50
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.bufferData
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetValuation
@@ -187,6 +188,31 @@ class HomeWidgetStateHolderTest {
         advanceUntilIdle()
         assertEquals(stage(MarketStage.BULL, R.string.stage_bull), first.last().main)
         assertEquals(stage(MarketStage.BULL, R.string.stage_bull), second.last().main)
+    }
+
+    @Test
+    fun `R-16 전체 시장의 값을 받기 전에 새로 모은 곳도 그대로 두는 판정을 받고 받으면 둘 다 바뀐다`() = runTest {
+        val f = fixture().apply {
+            pacing = TWO_PER_BATCH
+            setEtfsStale()
+            useBadSource()
+        }
+        val wait = f.holdBatch("SPY")
+        val h = holder(f)
+        val first = collect(h)
+
+        f.refresher.refresh()
+        runCurrent()
+        assertEquals(1, f.repository.saveCalls.size)
+        val second = collect(h)
+        assertEquals(stage(MarketStage.BULL, R.string.stage_bull), first.last().main)
+        assertEquals(stage(MarketStage.BULL, R.string.stage_bull), second.last().main)
+
+        wait.complete(Unit)
+        runCurrent()
+        assertEquals(stage(MarketStage.NEUTRAL, R.string.stage_neutral), first.last().main)
+        assertEquals(stage(MarketStage.NEUTRAL, R.string.stage_neutral), second.last().main)
+        advanceUntilIdle()
     }
 
     // R-30
