@@ -41,5 +41,10 @@
 원인: 단위 4에서 `ValuationCard(card, onLinkClick, onOpenItem)`로 마지막 인자 onOpenItem을 더해, MarketMoodScreen.kt의 `ValuationCard(mood.pricePosition) { onOpenPricePosition(...) }`와 SectorScreen.kt의 `ValuationCard(sector.pricePosition) { onOpenPricePosition(...) }`에서 뒤에 붙인 람다가 onLinkClick이 아니라 onOpenItem으로 들어갔다. 이 두 카드는 근거가 없어 onOpenItem이 불리지 않고, 링크 줄은 기본값(아무것도 하지 않음)을 불렀다.
 시도한 것(고침): 두 곳을 `onLinkClick = { ... }`로 이름 붙여 넘기게 고쳤다. 첫 화면의 금리 부담 카드(`ValuationCard(mood.rateBurden, onOpenRateBurden)`)는 둘째 인자로 넘겨 제대로 들어가고 있었지만 같은 일이 없게 `onLinkClick = onOpenRateBurden`으로 이름을 붙였다. 이 변경에서 마지막 인자가 바뀐 다른 함수(GroupCard, LineRow, 상세 화면 셋, detailState, otherValuationCard)를 부르는 곳도 찾아보았고, 뒤에 붙인 람다가 다른 인자로 들어가는 곳은 없었다. 단위 테스트 통과, 빌드 오류 없음을 확인했다.
 
+### D-08 (전달 1) 다른 기간 카드의 작은 차트가 카드의 기간이 아니라 고른 범위로 그려짐
+증상: 수동 확인 R-123 실패. 다른 기간 카드(주가 위치·금리 부담의 1년·3년·5년, 장세의 6개월·1년)의 작은 차트가 그 카드의 기간이 아니라 지나온 흐름 카드에서 고른 범위로 그려진다. 카드의 기간과 차트의 구간이 달라 틀렸다.
+재현 조건: 장세·주가 위치·금리 부담 화면을 열어 다른 기간 카드의 작은 차트의 아래 날짜를 본다(장세 화면은 처음 3개월이라 6개월·1년 카드도 3개월 구간이다). 지나온 흐름 카드의 범위 단추를 바꾸면 작은 차트도 함께 그 범위로 바뀐다.
+시도한 것: 고치지 않았다(명세를 고친 뒤 tasks.md로 다시 받는다). 지금 코드는 tasks.md 단위 3의 지시 "한 화면의 차트 카드와 작은 차트는 같은 고른 범위다"와 R-126(범위 단추를 누르면 다른 기간 카드의 작은 차트도 함께 그 범위로 바뀐다)대로 만든 것이다. 범위는 MoodUiMapper가 `regimeMini`, `valuationMini`에 고른 범위를 넘겨 정하고, DetailViewModelsTest의 R-126 테스트가 이 동작을 확인한다.
+
 ## TECH-LIMIT
 없음
