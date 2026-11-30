@@ -188,7 +188,7 @@ private fun Chart(chart: ChartUiState, touchedAt: Float?) {
         drawBackground(chart, plot, paint)
         chart.noData?.let { drawNoData(it, plot, paint, measurer, context) }
         drawReferences(chart, plot, paint, dimens.chartReferenceWidth, dimens.chartReferenceDash, dimens.chartReferenceGap)
-        drawLines(chart, plot, paint, dimens.chartLineWidth, dimens.chartLastPointRadius, dimens.chartLastPointRing)
+        drawLines(chart, plot, paint, chartLineStyle(dimens, dimens.chartLineWidth))
         drawYLabels(chart, plot, paint, measurer, context, dimens)
         drawXLabels(chart, plot, paint, measurer, context, dimens.chartXLabelBaseline)
         (touchX ?: touchedAt?.let { plot.xAt(it) })?.let { x -> touchedPoint(chart, plot, x)?.let { drawTouch(it, plot, paint, measurer, context, dimens, tooltipRadius) } }
@@ -244,12 +244,14 @@ private fun DrawScope.drawTouch(
 ) {
     val x = plot.xAt(point.x)
     drawLine(paint.colors.chartLine, Offset(x, plot.top), Offset(x, plot.bottom), dimens.chartTouchLineWidth.toPx())
+    // 그날의 점이 둘 이상(평균 선이 있는 항목)이면 작은 점으로 그린다.
+    val pointRadius = if (point.ys.size >= 2) dimens.chartTouchPointRadiusMultiple else dimens.chartTouchPointRadius
     point.ys.forEach { y ->
         drawRingedPoint(
             Offset(x, plot.yAt(y)),
             paint.colors.chartLine,
             paint.colors.chartPointRing,
-            dimens.chartTouchPointRadius,
+            pointRadius,
             dimens.chartTouchPointRing,
         )
     }
@@ -301,7 +303,7 @@ private fun Legend(items: List<ChartLegendItem>) {
                     ChartLegendKind.REFERENCE -> Canvas(Modifier.size(dimens.legendReferenceWidth, dimens.legendBand)) {
                         val y = size.height / 2
                         drawLine(
-                            colors.chartReference,
+                            item.color?.let { colors.line(it) } ?: colors.chartReference,
                             Offset(0f, y),
                             Offset(size.width, y),
                             dimens.legendReferenceStroke.toPx(),

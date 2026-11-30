@@ -228,4 +228,62 @@
     <string name="rate_evidence_real_yield_same">실질금리 %1$s · 1년 전과 같음</string>
     <string name="rate_evidence_treasury">10년물 국채 %1$s</string>
     <string name="rate_evidence_policy">기준금리 %1$s</string>
+
+    <!-- 항목 상세 (항목 차트) -->
+    <string name="item_title_etf">%1$s 종가</string>
+    <string name="item_title_yield_curve">장단기 금리차</string>
+    <string name="item_title_high_yield">하이일드 스프레드</string>
+    <string name="item_title_real_yield">실질금리</string>
+    <string name="item_title_treasury">10년물 국채</string>
+    <string name="item_title_policy_rate">기준금리</string>
+    <string name="item_title_inflation">물가</string>
+    <string name="item_series_id" translatable="false">%1$s</string>
+    <string name="item_current_label">지금 값</string>
+    <string name="item_unit_dollar">달러</string>
+    <string name="item_date_close">%1$d월 %2$d일 종가 (미국)</string>
+    <string name="item_date_value">%1$d월 %2$d일 값</string>
+    <string name="item_date_month">%1$d월 값</string>
+    <string name="item_tooltip_month">%1$d년 %2$d월</string>
+    <string name="item_tooltip_line">%1$s %2$s</string>
+    <string name="item_desc_average">%1$d일 평균 %2$s</string>
+    <string name="item_desc_join">%1$s · %2$s</string>
+    <string name="item_desc_yield_curve">10년물 - 2년물 · %1$s%%p 이상이면 +1, %2$s~%1$s%%p면 0, %2$s 미만이면 -1</string>
+    <string name="item_desc_high_yield">%1$s%% 미만이면 +1, %1$s~%2$s%%면 0, %2$s%% 넘으면 -1</string>
+    <string name="item_desc_real_yield_change">10년물 물가연동국채 금리 · 1년 전보다 %1$s</string>
+    <string name="item_desc_real_yield_same">10년물 물가연동국채 금리 · 1년 전과 같음</string>
+    <string name="item_desc_treasury">미국 10년 만기 국채 금리</string>
+    <string name="item_desc_policy_rate">연방기금 실효금리 (은행끼리 하루 빌리는 금리)</string>
+    <string name="item_desc_inflation">소비자물가 1년 상승률 · 목표 %1$s%%보다 %2$s</string>
+    <string name="item_chart_subtitle_etf">종가와 평균 선</string>
+    <string name="item_chart_subtitle_daily">날마다의 값</string>
+    <string name="item_chart_subtitle_monthly">달마다의 1년 상승률</string>
+    <string name="item_explain_etf_axis">세로 숫자는 %1$s 가격(달러)</string>
+    <string name="item_explain_etf_regime">종가가 %1$d일 평균보다 %2$s%% 넘게 위면 장세의 평균 대비가 +1, %2$s%% 넘게 아래면 -1</string>
+    <string name="item_explain_etf_price">%1$d일 평균과의 차이는 주가 위치의 근거</string>
+    <string name="item_explain_yield_curve_axis">세로 숫자는 장단기 금리차(%%p). 10년물 국채 금리에서 2년물 국채 금리를 뺀 값</string>
+    <string name="item_explain_yield_curve_meaning">0 아래(장단기 금리 역전)면 시장이 경기가 나빠질 것을 걱정한다는 뜻으로 읽는다</string>
+    <string name="item_explain_yield_curve_lines">점선 %1$s%%p 이상이면 채권 신호 +1, %2$s 아래면 -1</string>
+    <string name="item_explain_high_yield_axis">세로 숫자는 하이일드 스프레드(%%). 신용이 낮은 회사채가 국채보다 얼마나 더 이자를 주는지</string>
+    <string name="item_explain_high_yield_meaning">높을수록 시장이 불안하다는 뜻</string>
+    <string name="item_explain_high_yield_lines">점선 %1$s%% 아래면 채권 신호 +1, %2$s%% 위면 -1</string>
+    <string name="item_explain_real_yield_axis">세로 숫자는 실질금리(%%)</string>
+    <string name="item_explain_real_yield_meaning">실질금리 = 10년물 국채 금리에서 시장이 보는 물가를 뺀 값. 높을수록 주식에 부담</string>
+    <string name="item_explain_real_yield_score">금리 부담 점수는 이 값이 지난 %1$s 중 어디쯤인지로 낸다</string>
+    <string name="item_explain_treasury_axis">세로 숫자는 미국 10년물 국채 금리(%%)</string>
+    <string name="item_explain_treasury_meaning">10년물 = 실질금리 + 시장이 보는 물가. 움직임은 대부분 실질금리에서 온다</string>
+    <string name="item_explain_policy_rate_axis">세로 숫자는 미국 기준금리(%%). 연준이 정하는 하루짜리 금리</string>
+    <string name="item_explain_policy_rate_meaning">시장 금리가 앞으로의 기준금리를 미리 담아, 기준금리는 늦게 따라온다</string>
+    <string name="item_explain_not_judged">판정에는 쓰지 않고 금리 부담의 근거로 보인다</string>
+    <string name="item_explain_inflation_axis">세로 숫자는 소비자물가가 1년 전보다 오른 비율(%%). 달마다 한 점</string>
+    <string name="item_explain_inflation_target">점선은 목표 %1$s%%</string>
+    <string name="item_explain_inflation_meaning">판정에는 쓰지 않는다. 금리 부담이 쉽게 줄지 않을 까닭을 보인다</string>
+    <string name="item_legend_close">종가</string>
+    <string name="item_legend_short_average">%1$d일 평균 (장세)</string>
+    <string name="item_legend_long_average">%1$d일 평균 (주가 위치)</string>
+    <string name="item_legend_boundaries_point">점수 경계 %1$s, %2$s%%p</string>
+    <string name="item_legend_boundaries_percent">점수 경계 %1$s%%, %2$s%%</string>
+    <string name="item_legend_target">목표 %1$s%%</string>
+    <string name="item_line_average">%1$d일 평균</string>
+    <string name="item_no_data_from">%1$d년 %2$d월부터의 값만 있습니다.</string>
+    <string name="item_no_data_from_fred">%1$d년 %2$d월부터의 값만 있습니다. FRED가 최근 3년치만 줍니다.</string>
 </resources>

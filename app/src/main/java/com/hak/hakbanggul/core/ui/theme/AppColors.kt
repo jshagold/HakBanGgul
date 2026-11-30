@@ -124,4 +124,9 @@ data class AppColors(
     val rangeText: Color = Color(0xFF1B1F24),
     // 차트의 세로 숫자, 날짜, 범례 글
     val chartLabel: Color = Color(0xFF4A5360),
+
+    // 항목 상세의 차트. 값이 accent와 같아도 쓰는 곳이 달라 따로 둔다.
+    // 짧은 평균 선, 긴 평균 선(선과 범례)
+    val chartAverageShort: Color = Color(0xFF2457C5),
+    val chartAverageLong: Color = Color(0xFF9A6A00),
 )

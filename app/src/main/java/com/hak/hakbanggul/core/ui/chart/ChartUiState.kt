@@ -8,8 +8,20 @@ import com.hak.hakbanggul.core.ui.UiText
 
 data class ChartPosition(val x: Float, val y: Float)
 
-// 날짜순으로 이은 실선. 마지막 점에 점을 찍는다.
-data class ChartLine(val points: List<ChartPosition>, val color: ChartColor)
+// 날짜순으로 이은 선. 기본값은 굵기 NORMAL의 실선에 마지막 점을 찍고 값마다의 점은 없는 모양이다(시장 분위기의 선).
+// dashed: 선을 점선 모양으로 그린다(가로 점선 ChartReference와 다르다). lastPoint: 마지막 점을 찍는다.
+// valueDots: 점마다 작은 점을 찍는다(물가의 달마다 점).
+data class ChartLine(
+    val points: List<ChartPosition>,
+    val color: ChartColor,
+    val width: ChartLineWidth = ChartLineWidth.NORMAL,
+    val dashed: Boolean = false,
+    val lastPoint: Boolean = true,
+    val valueDots: Boolean = false,
+)
+
+// 선의 굵기. NORMAL은 차트마다의 기본 굵기(차트 카드 2, 작은 차트 1.5), THIN은 가는 선(1.5)이다.
+enum class ChartLineWidth { NORMAL, THIN }
 
 // 위아래 끝까지 칠하는 옅은 배경 띠(가로 구간)
 data class ChartBand(val start: Float, val end: Float, val color: ChartColor)
@@ -48,12 +60,15 @@ enum class ChartColor {
     VALUATION_LOW,
     VALUATION_MIDDLE,
     VALUATION_HIGH,
+    // 짧은 평균 선(파랑), 긴 평균 선(갈색). 선과 범례에 쓴다.
+    AVERAGE_SHORT,
+    AVERAGE_LONG,
 }
 
 // 범례 하나의 표시: 선 / 띠의 색 / 점선
 enum class ChartLegendKind { LINE, BAND, REFERENCE }
 
-// 범례 하나. 점선은 색이 없다(null).
+// 범례 하나. 점선은 color가 없으면(null) 회색 점선, 있으면 그 색의 점선이다.
 data class ChartLegendItem(val kind: ChartLegendKind, val color: ChartColor?, val text: UiText)
 
 // 용어: 차트 카드

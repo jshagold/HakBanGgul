@@ -29,7 +29,7 @@ fun MiniChart(state: MiniChartUiState, modifier: Modifier = Modifier) {
             val plot = plotRect(dimens.miniChartPlotStart, dimens.miniChartPlotEnd, dimens.miniChartPlotTop, dimens.miniChartPlotBottom)
             drawBackground(chart, plot, paint)
             drawReferences(chart, plot, paint, dimens.chartReferenceWidth, dimens.chartReferenceDash, dimens.chartReferenceGap)
-            drawLines(chart, plot, paint, dimens.miniChartLineWidth, dimens.chartLastPointRadius, dimens.chartLastPointRing)
+            drawLines(chart, plot, paint, chartLineStyle(dimens, dimens.miniChartLineWidth))
             drawXLabels(chart, plot, paint, measurer, context, dimens.chartXLabelBaseline)
         }
         state.noDataNote?.let { Text(it.asString(), style = typography.chartSmall, color = colors.textMuted) }

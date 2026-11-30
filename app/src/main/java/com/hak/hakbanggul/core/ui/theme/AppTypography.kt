@@ -94,6 +94,9 @@ data class AppTypography(
     // 범위 단추: 고른 것, 나머지
     val rangeSelected: TextStyle = style(13, FontWeight.Bold),
     val range: TextStyle = style(13, FontWeight.Medium),
+
+    // 항목 상세: 지금 값 카드의 큰 숫자
+    val currentValue: TextStyle = style(34, FontWeight.Bold, lineHeight = 1.2.em),
 )
 
 private fun style(
