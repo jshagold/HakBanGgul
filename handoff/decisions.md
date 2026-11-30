@@ -34,7 +34,12 @@
 없음
 
 ## BUG
-없음
+
+### D-07 (전달 1) 첫 화면과 섹터 화면의 주가 위치 카드 링크가 열리지 않음
+증상: 수동 확인 R-89 실패. 첫 화면과 섹터 화면의 주가 위치 카드에서 "근거와 다른 기간 ›"을 눌러도 주가 위치 화면이 열리지 않는다.
+재현 조건: 판정이 보이는 첫 화면(또는 섹터 화면)에서 주가 위치 카드의 "근거와 다른 기간 ›"을 누른다.
+원인: 단위 4에서 `ValuationCard(card, onLinkClick, onOpenItem)`로 마지막 인자 onOpenItem을 더해, MarketMoodScreen.kt의 `ValuationCard(mood.pricePosition) { onOpenPricePosition(...) }`와 SectorScreen.kt의 `ValuationCard(sector.pricePosition) { onOpenPricePosition(...) }`에서 뒤에 붙인 람다가 onLinkClick이 아니라 onOpenItem으로 들어갔다. 이 두 카드는 근거가 없어 onOpenItem이 불리지 않고, 링크 줄은 기본값(아무것도 하지 않음)을 불렀다.
+시도한 것(고침): 두 곳을 `onLinkClick = { ... }`로 이름 붙여 넘기게 고쳤다. 첫 화면의 금리 부담 카드(`ValuationCard(mood.rateBurden, onOpenRateBurden)`)는 둘째 인자로 넘겨 제대로 들어가고 있었지만 같은 일이 없게 `onLinkClick = onOpenRateBurden`으로 이름을 붙였다. 이 변경에서 마지막 인자가 바뀐 다른 함수(GroupCard, LineRow, 상세 화면 셋, detailState, otherValuationCard)를 부르는 곳도 찾아보았고, 뒤에 붙인 람다가 다른 인자로 들어가는 곳은 없었다. 단위 테스트 통과, 빌드 오류 없음을 확인했다.
 
 ## TECH-LIMIT
 없음

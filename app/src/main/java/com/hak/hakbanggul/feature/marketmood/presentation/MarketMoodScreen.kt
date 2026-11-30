@@ -301,8 +301,8 @@ private fun AssessmentBody(
 ) {
     RegimeCard(mood.regime) { onOpenRegime(mood.broadMarketId) }
     SectionTitle(mood.valuationTitle.asString(), mood.valuationDescription.asString())
-    ValuationCard(mood.pricePosition) { onOpenPricePosition(mood.broadMarketId) }
-    ValuationCard(mood.rateBurden, onOpenRateBurden)
+    ValuationCard(mood.pricePosition, onLinkClick = { onOpenPricePosition(mood.broadMarketId) })
+    ValuationCard(mood.rateBurden, onLinkClick = onOpenRateBurden)
     SectionTitle(stringResource(R.string.sectors_title), stringResource(R.string.sectors_description))
     SectorListCard(mood.sectorHeader, mood.sectors, onOpenSector)
     DataSourceFooter()

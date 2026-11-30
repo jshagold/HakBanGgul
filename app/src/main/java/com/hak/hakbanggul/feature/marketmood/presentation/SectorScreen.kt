@@ -52,7 +52,7 @@ private fun SectorContent(
             {
                 RegimeCard(sector.regime) { onOpenRegime(sector.targetId) }
                 SectionTitle(sector.valuationTitle.asString(), sector.valuationDescription.asString())
-                ValuationCard(sector.pricePosition) { onOpenPricePosition(sector.targetId) }
+                ValuationCard(sector.pricePosition, onLinkClick = { onOpenPricePosition(sector.targetId) })
                 DataSourceFooter()
             }
         },
