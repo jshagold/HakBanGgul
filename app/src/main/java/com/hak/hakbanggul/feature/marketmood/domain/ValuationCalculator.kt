@@ -4,7 +4,6 @@ import com.hak.hakbanggul.core.model.DailyValue
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
-import java.time.YearMonth
 import javax.inject.Inject
 
 // 매매 판단을 내는 순수 계산기. 지금 시각을 쓰지 않아 같은 값과 기준 날짜면 늘 같은 매매 판단이 난다.
@@ -20,8 +19,8 @@ class ValuationCalculator @Inject constructor() {
         asOfDate: LocalDate,
     ): ValuationAssessment? {
         val main = rules.mainPeriod()
-        val pricePosition = assessPricePositions(rules, closes, asOfDate, listOf(main))[main.id] ?: return null
-        val rateBurden = assessRateBurdens(rules, values, asOfDate, listOf(main))[main.id] ?: return null
+        val pricePosition = assessPricePositions(rules, closes, asOfDate, listOf(main))[main.id]?.value ?: return null
+        val rateBurden = assessRateBurdens(rules, values, asOfDate, listOf(main))[main.id]?.value ?: return null
         return ValuationAssessment(
             pricePosition = pricePosition,
             rateBurden = rateBurden,
@@ -36,12 +35,13 @@ class ValuationCalculator @Inject constructor() {
     // 주가 위치의 날은 대상의 종가가 있는 날이다. 두 괴리, 낙폭, 3개월 수익률은 기간과 상관없이 한 번만 내고,
     // 위치, 점수, 점수로 정한 단계, 표시 단계만 기간마다 그 기간의 위치 기간으로 낸다.
     // 기준 날짜에 종가가 없거나 3개월 수익률을 낼 수 없으면 빈 맵이다.
+    // 흐름은 종가의 날 가운데 점수를 낼 수 있는 첫날부터 기준 날짜까지다.
     fun assessPricePositions(
         rules: ValuationRules,
         closes: List<DailyValue>?,
         asOfDate: LocalDate,
         periods: List<ValuationPeriod>,
-    ): Map<String, PricePositionAssessment> {
+    ): Map<String, Trailed<PricePositionAssessment, ValuationStage>> {
         if (closes.isNullOrEmpty() || rules.smoothingDays < 1) return emptyMap()
         val series = DailySeries.of(closes)
         val asOfIndex = series.dates.binarySearch(asOfDate)
@@ -60,7 +60,7 @@ class ValuationCalculator @Inject constructor() {
         val shortRanked = Ranked(shortDeviations)
         val longRanked = Ranked(longDeviations)
 
-        val result = LinkedHashMap<String, PricePositionAssessment>()
+        val result = LinkedHashMap<String, Trailed<PricePositionAssessment, ValuationStage>>()
         for (period in periods) {
             val window = period.positionWindow
             if (window < 2) continue
@@ -73,16 +73,17 @@ class ValuationCalculator @Inject constructor() {
             }
             val scores = scores(pricePositions, rules.smoothingDays)
             val score = scores[asOfIndex] ?: continue
-            val stages = stagesOf(scores.filterNotNull(), rules)
-            result[period.id] = PricePositionAssessment(
+            val stages = stagesOf(scores, rules)
+            val value = PricePositionAssessment(
                 score = score,
                 scoredStage = stages.scored,
-                displayedStage = stages.displayed,
+                displayedStage = stages.displayed.last(),
                 shortDeviation = shortDeviations[asOfIndex],
                 longDeviation = longDeviations[asOfIndex],
                 drawdown = drawdown,
                 threeMonthReturn = threeMonthReturn,
             )
+            result[period.id] = Trailed(value, trailOf(series.dates, scores, stages))
         }
         return result
     }
@@ -90,12 +91,13 @@ class ValuationCalculator @Inject constructor() {
     // 기간마다의 금리 부담. 키는 기간 ID이고, 낼 수 없는 기간은 넣지 않는다.
     // 금리 부담의 날은 실질금리의 값이 있는 날이다. 실질금리의 날, 1년 전과의 차이, 10년물, 기준금리, 물가는 한 번만 내고,
     // 실질금리의 위치, 점수, 단계만 기간마다 낸다. 기간과 상관없는 값 가운데 하나라도 낼 수 없으면 빈 맵이다.
+    // 흐름은 실질금리의 날 가운데 점수를 낼 수 있는 첫날부터 실질금리의 날까지다.
     fun assessRateBurdens(
         rules: ValuationRules,
         values: Map<String, List<DailyValue>>,
         asOfDate: LocalDate,
         periods: List<ValuationPeriod>,
-    ): Map<String, RateBurdenAssessment> {
+    ): Map<String, Trailed<RateBurdenAssessment, ValuationStage>> {
         if (rules.smoothingDays < 1) return emptyMap()
         val realYield = seriesOf(values, rules.realYieldSeries) ?: return emptyMap()
         val realYieldIndex = realYield.floorIndex(asOfDate)
@@ -105,23 +107,23 @@ class ValuationCalculator @Inject constructor() {
         if (yearAgoIndex < 0) return emptyMap()
         val treasury10y = datedValueOf(values, rules.treasury10ySeries, asOfDate) ?: return emptyMap()
         val policyRate = datedValueOf(values, rules.policyRateSeries, asOfDate) ?: return emptyMap()
-        val inflation = inflationOf(values[rules.consumerPriceSeries.seriesId], asOfDate) ?: return emptyMap()
+        val inflation = InflationRates.latest(values[rules.consumerPriceSeries.seriesId], asOfDate) ?: return emptyMap()
         // 실질금리의 날 뒤의 값은 쓰지 않는다.
         val yields = realYield.values.copyOf(realYieldIndex + 1)
         val ranked = Ranked(yields)
 
-        val result = LinkedHashMap<String, RateBurdenAssessment>()
+        val result = LinkedHashMap<String, Trailed<RateBurdenAssessment, ValuationStage>>()
         for (period in periods) {
             val window = period.positionWindow
             if (window < 2) continue
             val scores = scores(positions(ranked, window), rules.smoothingDays)
             val score = scores[realYieldIndex] ?: continue
-            val stages = stagesOf(scores.filterNotNull(), rules)
-            result[period.id] = RateBurdenAssessment(
+            val stages = stagesOf(scores, rules)
+            val value = RateBurdenAssessment(
                 realYieldDate = realYield.dates[realYieldIndex],
                 score = score,
                 scoredStage = stages.scored,
-                displayedStage = stages.displayed,
+                displayedStage = stages.displayed.last(),
                 realYield = yields[realYieldIndex],
                 yearChange = yields[realYieldIndex] - realYield.values[yearAgoIndex],
                 treasury10y = treasury10y,
@@ -129,6 +131,7 @@ class ValuationCalculator @Inject constructor() {
                 inflationRate = inflation.rate,
                 inflationMonth = inflation.month,
             )
+            result[period.id] = Trailed(value, trailOf(realYield.dates, scores, stages))
         }
         return result
     }
@@ -144,20 +147,6 @@ class ValuationCalculator @Inject constructor() {
         val index = dailySeries.floorIndex(asOfDate)
         if (index < 0) return null
         return DatedValue(dailySeries.values[index], dailySeries.dates[index])
-    }
-
-    private class Inflation(val month: YearMonth, val rate: Double)
-
-    // 물가의 1년 상승률과 그 달. 그 달은 12달 전 달의 값도 있는 가장 최근 달이고, 기준 날짜가 든 달까지만 본다.
-    private fun inflationOf(list: List<DailyValue>?, asOfDate: LocalDate): Inflation? {
-        if (list.isNullOrEmpty()) return null
-        val lastMonth = YearMonth.from(asOfDate)
-        val byMonth = HashMap<YearMonth, Double>()
-        list.sortedBy { it.date }.forEach { byMonth.putIfAbsent(YearMonth.from(it.date), it.value) }
-        val month = byMonth.keys
-            .filter { !it.isAfter(lastMonth) && it.minusMonths(12) in byMonth }
-            .maxOrNull() ?: return null
-        return Inflation(month, byMonth.getValue(month) / byMonth.getValue(month.minusMonths(12)) - 1)
     }
 
     // 날마다의 괴리 = 그날의 종가 ÷ 그날을 포함한 최근 days개 종가의 평균 - 1. 그 개수만큼의 종가가 없는 날은 NaN이다.
@@ -260,12 +249,17 @@ class ValuationCalculator @Inject constructor() {
             .setScale(0, RoundingMode.HALF_UP)
             .toInt()
 
-    private class Stages(val scored: ValuationStage, val displayed: ValuationStage)
+    // displayed: 점수를 낼 수 있는 첫날부터 마지막 날까지 날마다의 표시 단계(점수를 낼 수 있는 날의 순서). firstIndex: 그 첫날의 자리.
+    private class Stages(val scored: ValuationStage, val displayed: List<ValuationStage>, val firstIndex: Int)
 
     // 점수를 낼 수 있는 첫날부터 마지막 날까지 날마다 표시 단계를 따진다. 주가 위치와 금리 부담이 함께 쓴다.
-    // 점수를 낼 수 있는 날은 이어져 있다(창이 한 번 차면 뒤의 날도 늘 찬다).
-    private fun stagesOf(scores: List<Int>, rules: ValuationRules): Stages {
+    // 점수를 낼 수 있는 날은 이어져 있다(창이 한 번 차면 뒤의 날도 늘 찬다). scores의 마지막 날은 점수가 있다.
+    private fun stagesOf(allScores: List<Int?>, rules: ValuationRules): Stages {
+        val firstIndex = allScores.indexOfFirst { it != null }
+        val scores = allScores.filterNotNull()
         var displayed = scoredStageOf(scores.first(), rules)
+        val result = ArrayList<ValuationStage>(scores.size)
+        result += displayed
         for (score in scores.drop(1)) {
             displayed = when (displayed) {
                 ValuationStage.MIDDLE -> scoredStageOf(score, rules)
@@ -280,9 +274,17 @@ class ValuationCalculator @Inject constructor() {
                     else -> ValuationStage.HIGH
                 }
             }
+            result += displayed
         }
-        return Stages(scoredStageOf(scores.last(), rules), displayed)
+        return Stages(scoredStageOf(scores.last(), rules), result, firstIndex)
     }
+
+    // 날마다의 점수와 표시 단계를 그날과 묶은 흐름. 점수를 낼 수 있는 날이 이어져 있어 firstIndex부터 차례로 짝짓는다.
+    private fun trailOf(dates: List<LocalDate>, scores: List<Int?>, stages: Stages): List<TrailPoint<ValuationStage>> =
+        stages.displayed.mapIndexed { i, stage ->
+            val index = stages.firstIndex + i
+            TrailPoint(dates[index], scores[index]!!.toDouble(), stage)
+        }
 
     private fun scoredStageOf(score: Int, rules: ValuationRules): ValuationStage = when {
         score <= rules.lowBoundary -> ValuationStage.LOW

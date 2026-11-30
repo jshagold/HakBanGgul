@@ -185,4 +185,55 @@ class RegimeCalculatorTest {
         assertEquals(0.5, result.group("bond_signals").score, 1e-12)
         assertEquals(0.15, result.compositeScore, 0.0)
     }
+
+    // R-132, P-64 지나온 흐름 (버전업-005)
+
+    private val trailCloses = doubleArrayOf(100.0, 100.0, 100.0, 100.0, 100.0, 96.0, 95.0, 94.0, 93.0, 99.0)
+
+    private fun trailOf(values: DoubleArray) = calculator.assessWithTrail(rules, small, closes(*values), bonds(values.size))
+
+    private fun assertPoint(day: String, value: Double, stage: MarketStage, point: TrailPoint<MarketStage>) {
+        assertEquals(date(day), point.date)
+        assertEquals(value, point.value, 1e-6)
+        assertEquals(stage, point.stage)
+    }
+
+    @Test
+    fun `R-132 종가 열이면 흐름은 여섯 점이고 value는 중립 표시, 불장 계산`() {
+        val result = requireNotNull(trailOf(trailCloses))
+        val trail = result.trail
+        assertEquals(6, trail.size)
+        assertPoint("2026-11-06", 0.766667, MarketStage.BULL, trail[0])
+        assertPoint("2026-11-09", 0.066667, MarketStage.BULL, trail[1])
+        assertPoint("2026-11-10", 0.066667, MarketStage.BULL, trail[2])
+        assertPoint("2026-11-11", 0.066667, MarketStage.NEUTRAL, trail[3])
+        assertPoint("2026-11-12", 0.3, MarketStage.NEUTRAL, trail[4])
+        assertPoint("2026-11-13", 1.0, MarketStage.NEUTRAL, trail[5])
+        assertEquals(date("2026-11-13"), result.value.asOfDate)
+        assertEquals(MarketStage.NEUTRAL, result.value.displayedStage)
+        assertEquals(MarketStage.BULL, result.value.computedStage)
+        assertEquals(1.0, result.value.compositeScore, 1e-6)
+        assertEquals(1, result.value.computedStageStreak)
+    }
+
+    @Test
+    fun `R-132 마지막 날을 빼면 흐름은 다섯 점이고 마지막은 11월 12일`() {
+        val result = requireNotNull(trailOf(trailCloses.copyOf(9)))
+        assertEquals(5, result.trail.size)
+        assertPoint("2026-11-12", 0.3, MarketStage.NEUTRAL, result.trail.last())
+        assertEquals(MarketStage.NEUTRAL, result.value.displayedStage)
+        assertEquals(MarketStage.NEUTRAL, result.value.computedStage)
+    }
+
+    @Test
+    fun `R-132 종가 넷이면 흐름도 null`() {
+        assertNull(trailOf(doubleArrayOf(100.0, 100.0, 100.0, 100.0)))
+    }
+
+    @Test
+    fun `R-132 assess는 assessWithTrail의 value와 같다`() {
+        val values = closes(*trailCloses)
+        val bonds = bonds(trailCloses.size)
+        assertEquals(calculator.assessWithTrail(rules, small, values, bonds)?.value, calculator.assess(rules, small, values, bonds))
+    }
 }

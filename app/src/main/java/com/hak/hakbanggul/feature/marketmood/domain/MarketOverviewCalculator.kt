@@ -21,7 +21,7 @@ class MarketOverviewCalculator @Inject constructor(
             broadMarket = targetOverview(rules, rules.broadMarket, values),
             sectors = rules.sectors.map { targetOverview(rules, it, values) },
             rateBurdens = rules.valuation.periods.map {
-                PeriodContent(it.id, it.length, it.id == rules.valuation.mainPeriodId, rates[it.id])
+                content(it.id, it.length, it.id == rules.valuation.mainPeriodId, rates[it.id])
             },
         )
     }
@@ -30,11 +30,11 @@ class MarketOverviewCalculator @Inject constructor(
         val closes = values[target.closeSeries.seriesId]
         val asOfDate = closes?.maxOfOrNull { it.date }
         val regimes = rules.regime.periods.map { period ->
-            PeriodContent(
+            content(
                 periodId = period.id,
                 length = period.length,
                 isMain = period.id == rules.regime.mainPeriodId,
-                value = regimeCalculator.assess(rules.regime, period, closes, values),
+                trailed = regimeCalculator.assessWithTrail(rules.regime, period, closes, values),
             )
         }
         val prices = if (asOfDate == null) {
@@ -47,8 +47,12 @@ class MarketOverviewCalculator @Inject constructor(
             asOfDate = asOfDate,
             regimes = regimes,
             pricePositions = rules.valuation.periods.map {
-                PeriodContent(it.id, it.length, it.id == rules.valuation.mainPeriodId, prices[it.id])
+                content(it.id, it.length, it.id == rules.valuation.mainPeriodId, prices[it.id])
             },
         )
     }
+
+    // 낼 수 없으면 value는 null, trail은 빈 목록이다.
+    private fun <T, S> content(periodId: String, length: PeriodLength, isMain: Boolean, trailed: Trailed<T, S>?): PeriodContent<T, S> =
+        PeriodContent(periodId, length, isMain, trailed?.value, trailed?.trail ?: emptyList())
 }

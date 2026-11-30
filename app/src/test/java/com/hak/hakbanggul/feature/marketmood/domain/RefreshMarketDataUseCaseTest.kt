@@ -193,12 +193,12 @@ class RefreshMarketDataUseCaseTest {
         )
         assertEquals(
             mapOf(
-                YIELD_CURVE to date("2024-11-23"),
-                HIGH_YIELD to date("2024-11-23"),
+                YIELD_CURVE to date("2020-11-23"),
+                HIGH_YIELD to date("2020-11-23"),
                 "DFII10" to date("2020-11-23"),
-                "DGS10" to date("2024-11-23"),
-                "DFF" to date("2024-11-23"),
-                "CPIAUCSL" to date("2024-11-23"),
+                "DGS10" to date("2020-11-23"),
+                "DFF" to date("2020-11-23"),
+                "CPIAUCSL" to date("2020-11-23"),
             ),
             calls[1].requests.toMap(),
         )
@@ -782,12 +782,12 @@ class RefreshMarketDataUseCaseTest {
         val fred = repository.fetchCalls.single { it.source == FRED }.requests
         assertEquals(
             mapOf(
-                YIELD_CURVE to date("2024-11-23"),
-                HIGH_YIELD to date("2024-11-23"),
+                YIELD_CURVE to date("2020-11-23"),
+                HIGH_YIELD to date("2020-11-23"),
                 "DFII10" to date("2020-11-23"),
-                "DGS10" to date("2024-11-23"),
-                "DFF" to date("2024-11-23"),
-                "CPIAUCSL" to date("2024-11-23"),
+                "DGS10" to date("2020-11-23"),
+                "DFF" to date("2020-11-23"),
+                "CPIAUCSL" to date("2020-11-23"),
             ),
             fred.toMap(),
         )

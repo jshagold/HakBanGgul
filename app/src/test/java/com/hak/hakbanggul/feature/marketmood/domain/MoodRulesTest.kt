@@ -144,15 +144,20 @@ class MoodRulesTest {
         val closes = listOf("SPY", "QQQ", "SMH", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC")
         assertEquals(
             closes.map { it to 9 } + listOf(
-                "T10Y2Y" to 2,
-                "BAMLH0A0HYM2" to 2,
+                "T10Y2Y" to 6,
+                "BAMLH0A0HYM2" to 6,
                 "DFII10" to 6,
-                "DGS10" to 2,
-                "DFF" to 2,
-                "CPIAUCSL" to 2,
+                "DGS10" to 6,
+                "DFF" to 6,
+                "CPIAUCSL" to 6,
             ),
             result,
         )
+    }
+
+    @Test
+    fun `R-41 기본 규칙의 받는 기간은 6년이다`() {
+        assertEquals(6, rules.fetchYears)
     }
 
     @Test

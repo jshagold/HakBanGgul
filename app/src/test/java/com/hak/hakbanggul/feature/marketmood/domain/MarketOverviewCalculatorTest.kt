@@ -161,4 +161,71 @@ class MarketOverviewCalculatorTest {
         result.rateBurdens.forEach { assertEquals(friday, it.value?.realYieldDate) }
         assertEquals(day, result.target("nasdaq_100")?.asOfDate)
     }
+
+    // R-132, R-102 지나온 흐름 (버전업-005)
+
+    @Test
+    fun `R-132 데이터 A의 전체 시장 장세 흐름은 기간마다 첫 계산할 수 있는 날부터 불장 0_766667`() {
+        val regimes = assess(dataA()).broadMarket.regimes.associateBy { it.periodId }
+        mapOf("3m" to "2025-02-28", "6m" to "2025-06-06", "1y" to "2025-12-19").forEach { (id, first) ->
+            val trail = regimes.getValue(id).trail
+            assertEquals(id, date(first), trail.first().date)
+            assertEquals(id, day, trail.last().date)
+            trail.forEach {
+                assertEquals(0.766667, it.value, 1e-6)
+                assertEquals(MarketStage.BULL, it.stage)
+            }
+        }
+    }
+
+    @Test
+    fun `R-132 콘텐츠마다 흐름의 마지막 점은 그 콘텐츠의 value와 같다`() {
+        val result = assess(dataA())
+        result.all().forEach { target ->
+            target.regimes.forEach {
+                val value = requireNotNull(it.value)
+                val last = it.trail.last()
+                assertEquals(value.asOfDate, last.date)
+                assertEquals(value.compositeScore, last.value, 0.0)
+                assertEquals(value.displayedStage, last.stage)
+            }
+            target.pricePositions.forEach {
+                val value = requireNotNull(it.value)
+                val last = it.trail.last()
+                assertEquals(target.asOfDate, last.date)
+                assertEquals(value.score.toDouble(), last.value, 0.0)
+                assertEquals(value.displayedStage, last.stage)
+            }
+        }
+        result.rateBurdens.forEach {
+            val value = requireNotNull(it.value)
+            val last = it.trail.last()
+            assertEquals(value.realYieldDate, last.date)
+            assertEquals(value.score.toDouble(), last.value, 0.0)
+            assertEquals(value.displayedStage, last.stage)
+        }
+    }
+
+    @Test
+    fun `R-132 주가 위치 2y와 금리 부담 2y의 흐름은 첫 날부터 50 보통`() {
+        val result = assess(dataA())
+        val price = result.broadMarket.pricePositions.single { it.periodId == "2y" }.trail
+        val rate = result.rateBurdens.single { it.periodId == "2y" }.trail
+        assertEquals(date("2025-01-06"), price.first().date)
+        assertEquals(date("2024-12-24"), rate.first().date)
+        (price + rate).forEach {
+            assertEquals(50.0, it.value, 0.0)
+            assertEquals(ValuationStage.MIDDLE, it.stage)
+        }
+    }
+
+    @Test
+    fun `R-132 SMH의 종가가 30개뿐이면 장세 콘텐츠는 value null, trail 빈 목록`() {
+        val keep = MoodTestData.weekdaysEndingAt(MoodTestData.END, 30).toSet()
+        val smh = requireNotNull(assess(dataA().keepOnly("SMH") { it in keep }).target("semiconductors"))
+        smh.regimes.forEach {
+            assertNull(it.value)
+            assertTrue(it.trail.isEmpty())
+        }
+    }
 }

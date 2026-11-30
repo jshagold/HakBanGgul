@@ -3,12 +3,15 @@ package com.hak.hakbanggul.feature.marketmood.domain
 import java.time.LocalDate
 
 // 용어: 콘텐츠
-// 기간 하나의 콘텐츠(장세, 주가 위치, 금리 부담). value가 null이면 그 콘텐츠를 낼 수 없는 것이다.
-data class PeriodContent<T>(
+// 기간 하나의 콘텐츠(장세, 주가 위치, 금리 부담)와 그 지나온 흐름. value가 null이면 그 콘텐츠를 낼 수 없는 것이고, 그때 trail은 빈 목록이다.
+// S는 흐름의 단계(장세 MarketStage, 매매 판단 ValuationStage)다.
+data class PeriodContent<T, S>(
     val periodId: String,
     val length: PeriodLength,
     val isMain: Boolean,
     val value: T?,
+    // 용어: 지나온 흐름
+    val trail: List<TrailPoint<S>> = emptyList(),
 )
 
 // 대상 하나의 콘텐츠. 목록은 규칙의 기간 순서(짧은 기간부터)이고 메인도 들어 있다.
@@ -16,8 +19,8 @@ data class TargetOverview(
     val target: MarketTarget,
     // 그 대상의 가장 최근 거래일. 종가가 없으면 null
     val asOfDate: LocalDate?,
-    val regimes: List<PeriodContent<RegimeAssessment>>,
-    val pricePositions: List<PeriodContent<PricePositionAssessment>>,
+    val regimes: List<PeriodContent<RegimeAssessment, MarketStage>>,
+    val pricePositions: List<PeriodContent<PricePositionAssessment, ValuationStage>>,
 ) {
     fun mainRegime(): RegimeAssessment? = regimes.firstOrNull { it.isMain }?.value
 
@@ -36,7 +39,7 @@ data class MarketOverview(
     val broadMarket: TargetOverview,
     // 규칙의 섹터 순서
     val sectors: List<TargetOverview>,
-    val rateBurdens: List<PeriodContent<RateBurdenAssessment>>,
+    val rateBurdens: List<PeriodContent<RateBurdenAssessment, ValuationStage>>,
 ) {
     fun target(id: String): TargetOverview? = (listOf(broadMarket) + sectors).firstOrNull { it.target.id == id }
 }

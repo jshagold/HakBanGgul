@@ -17,7 +17,16 @@ class RegimeCalculator @Inject constructor() {
         period: RegimePeriod,
         closes: List<DailyValue>?,
         values: Map<String, List<DailyValue>>,
-    ): RegimeAssessment? {
+    ): RegimeAssessment? = assessWithTrail(rules, period, closes, values)?.value
+
+    // assess와 같은 계산에 더해, 계산할 수 있는 거래일마다 (그날, 그날의 현재 상태, 그날의 표시 단계)를 흐름으로 낸다.
+    // 흐름의 마지막 점은 돌려주는 장세의 compositeScore, displayedStage와 같다.
+    fun assessWithTrail(
+        rules: RegimeRules,
+        period: RegimePeriod,
+        closes: List<DailyValue>?,
+        values: Map<String, List<DailyValue>>,
+    ): Trailed<RegimeAssessment, MarketStage>? {
         if (closes.isNullOrEmpty()) return null
         if (rules.groups.isEmpty() || rules.groups.any { it.indicators.isEmpty() }) return null
         val close = DailySeries.of(closes)
@@ -38,24 +47,27 @@ class RegimeCalculator @Inject constructor() {
         val scorable = tradingDays.filter { canScore(rules, period, close, series, it) }
         if (scorable.isEmpty() || scorable.last() != asOfIndex) return null
 
-        // 첫 계산할 수 있는 날부터 기준 날짜까지 날마다 계산 단계를 내어 표시 단계를 구한다.
-        val computedStages = scorable.map { index -> stageOf(rules, compositeOf(assessGroups(rules, period, close, series, index))) }
-        val displayedStage = displayedStageOf(computedStages, rules.holdDays)
+        // 첫 계산할 수 있는 날부터 기준 날짜까지 날마다 현재 상태와 계산 단계를 한 번씩 내어 표시 단계를 구한다.
+        val composites = scorable.map { index -> compositeOf(assessGroups(rules, period, close, series, index)) }
+        val computedStages = composites.map { stageOf(rules, it) }
+        val displayedStages = displayedStagesOf(computedStages, rules.holdDays)
         val computedStage = computedStages.last()
         val streak = computedStages.asReversed().takeWhile { it == computedStage }.size
 
         val groups = assessGroups(rules, period, close, series, asOfIndex)
-        return RegimeAssessment(
+        val assessment = RegimeAssessment(
             asOfDate = close.dates[asOfIndex],
-            displayedStage = displayedStage,
+            displayedStage = displayedStages.last(),
             computedStage = computedStage,
-            compositeScore = compositeOf(groups),
+            compositeScore = composites.last(),
             computedStageStreak = streak,
             holdDays = rules.holdDays,
             upperBoundary = rules.upperBoundary,
             lowerBoundary = rules.lowerBoundary,
             groups = groups,
         )
+        val trail = scorable.indices.map { i -> TrailPoint(close.dates[scorable[i]], composites[i], displayedStages[i]) }
+        return Trailed(assessment, trail)
     }
 
     // 계산할 수 있는 거래일: 그날까지의 종가가 평균 일수 + 기울기 일수개 이상이고 고점 일수개 이상이며,
@@ -80,10 +92,12 @@ class RegimeCalculator @Inject constructor() {
         }
     }
 
-    // 표시 단계와 다른 계산 단계가 holdDays만큼 연속으로 같은 단계로 나오면 그 마지막 날부터 바뀐다.
+    // 날마다의 표시 단계. 표시 단계와 다른 계산 단계가 holdDays만큼 연속으로 같은 단계로 나오면 그 마지막 날부터 바뀐다.
     // 다른 단계가 끼거나 표시 단계와 같은 날이 끼면 연속이 끊긴다.
-    private fun displayedStageOf(computedStages: List<MarketStage>, holdDays: Int): MarketStage {
+    private fun displayedStagesOf(computedStages: List<MarketStage>, holdDays: Int): List<MarketStage> {
         var displayed = computedStages.first()
+        val result = ArrayList<MarketStage>(computedStages.size)
+        result += displayed
         var pending: MarketStage? = null
         var pendingCount = 0
         for (stage in computedStages.drop(1)) {
@@ -103,8 +117,9 @@ class RegimeCalculator @Inject constructor() {
                 pending = null
                 pendingCount = 0
             }
+            result += displayed
         }
-        return displayed
+        return result
     }
 
     private fun assessGroups(

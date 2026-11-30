@@ -93,7 +93,7 @@ object DefaultMoodRules {
             yearAgoDays = 365,
             inflationTarget = 0.02,
         ),
-        fetchYears = 2,
+        fetchYears = 6,
         closeGraceMinutes = 30,
     )
 }

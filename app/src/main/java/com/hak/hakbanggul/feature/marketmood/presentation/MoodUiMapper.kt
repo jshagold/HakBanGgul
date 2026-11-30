@@ -424,7 +424,7 @@ class MoodUiMapper @Inject constructor() {
     private fun <T> otherValuationCard(
         overview: MarketOverview,
         card: ValuationCard,
-        content: PeriodContent<T>,
+        content: PeriodContent<T, ValuationStage>,
         values: (T) -> Pair<Int, Pair<ValuationStage, ValuationStage>>,
     ): OtherPeriodCardUiState {
         val name = UiText(if (card == ValuationCard.PRICE_POSITION) R.string.price_position_name else R.string.rate_burden_name)
