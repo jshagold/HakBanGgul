@@ -161,7 +161,7 @@ internal fun ValuationCard(card: ValuationCardUiState, onLinkClick: () -> Unit =
 
         card.notice?.let { Notice(it.asString()) }
 
-        if (card.evidence.isNotEmpty()) EvidenceLines(card.evidence.map { it.asString() })
+        if (card.evidence.isNotEmpty()) EvidenceLines(card.evidence.flatMap { it.lines }.map { it.asString() })
 
         if (card.showLink) LinkRow(onLinkClick)
     }

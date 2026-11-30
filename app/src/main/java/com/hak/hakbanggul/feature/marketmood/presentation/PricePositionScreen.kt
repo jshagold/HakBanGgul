@@ -69,6 +69,8 @@ private fun PriceDetailPreview() = Preview(
         valuationTitle = valuationTitle,
         valuationDescription = valuationDescription,
         main = priceCard(evidence = priceEvidence("-1.9%", "+15.9%", "-7.7%", "-6.2%"), showLink = false),
+        chart = MoodPreviewData.valuationChart(true),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
             otherValuation(true, years(1), 8, ValuationStage.LOW),
             otherValuation(true, years(3), 16, ValuationStage.LOW),
@@ -91,6 +93,8 @@ private fun PriceDetailRarePreview() = Preview(
             evidence = priceEvidence("-1.9%", "+15.9%", "-7.7%", "-6.2%"),
             showLink = false,
         ),
+        chart = MoodPreviewData.valuationChart(true),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
             otherValuation(true, years(1), 41, ValuationStage.MIDDLE),
             otherValuation(true, years(3), 67, ValuationStage.HIGH, noticeHigh(true, 67)),
@@ -112,6 +116,8 @@ private fun SectorPricePreview() = Preview(
             evidence = priceEvidence("-18.8%", "+29.7%", "-36.2%", "-23.2%"),
             showLink = false,
         ),
+        chart = MoodPreviewData.valuationChart(true),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
             otherValuation(true, years(1), 2, ValuationStage.LOW),
             otherValuation(true, years(3), 14, ValuationStage.LOW),

@@ -6,6 +6,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.LocalDate
 
 // 숫자를 화면의 글로 바꾼다. Android에 기대지 않는다.
 // 반올림은 값의 십진 표기를 기준으로 한 사사오입이다(0.005는 0.01). 음수 부호는 하이픈, 0에는 부호를 붙이지 않는다.
@@ -60,6 +61,15 @@ class MoodTextFormatter {
         BigDecimal.valueOf(target).movePointRight(2).stripTrailingZeros().let {
             if (it.scale() < 0) it.setScale(0) else it
         }.toPlainString()
+
+    // 차트의 말풍선 날짜. "2026년 4월 8일"
+    fun chartDate(date: LocalDate): UiText = UiText(R.string.chart_date, listOf(date.year, date.monthValue, date.dayOfMonth))
+
+    // 차트의 세로 숫자: 부호를 붙이고 끝의 0을 뗀다. +1, +0.5, 0, -0.5, -1
+    fun axisScore(value: Double): String {
+        val stripped = BigDecimal.valueOf(value).stripTrailingZeros()
+        return signed(if (stripped.scale() < 0) stripped.setScale(0) else stripped)
+    }
 
     private fun ratioToPercent(ratio: Double): BigDecimal =
         BigDecimal.valueOf(ratio).movePointRight(2).setScale(1, RoundingMode.HALF_UP)

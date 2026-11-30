@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
@@ -31,7 +32,7 @@ import org.junit.Test
 // 한 벌은 시험용 규칙과 받아 둔 값으로 MarketOverviewCalculator가 낸 것이다. 기준 날짜는 2026-11-23이다.
 class MoodUiMapperTest {
 
-    private val mapper = MoodUiMapper()
+    private val mapper = MoodUiMapper(TrailChartMapper())
     private val calculator = MarketOverviewCalculator(
         MoodCalculator(RegimeCalculator(), ValuationCalculator()),
         RegimeCalculator(),
@@ -46,14 +47,17 @@ class MoodUiMapperTest {
     private fun main(builder: MoodTestData.Builder, rules: MoodRules = this.rules, pending: Set<String> = emptySet()) =
         mapper.mainScreen(overview(builder, rules), pending)
 
-    private fun regime(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules) =
-        requireNotNull(mapper.regimeDetail(overview(builder, rules), id))
+    private fun regime(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
+        requireNotNull(mapper.regimeDetail(overview(builder, rules), id, range))
 
-    private fun price(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules) =
-        requireNotNull(mapper.pricePositionDetail(overview(builder, rules), id))
+    private fun price(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
+        requireNotNull(mapper.pricePositionDetail(overview(builder, rules), id, range))
 
-    private fun rate(builder: MoodTestData.Builder, rules: MoodRules = this.rules) =
-        requireNotNull(mapper.rateBurdenDetail(overview(builder, rules)))
+    private fun rate(builder: MoodTestData.Builder, rules: MoodRules = this.rules, range: ChartRange? = null) =
+        requireNotNull(mapper.rateBurdenDetail(overview(builder, rules), range))
+
+    // 근거 덩이의 줄을 위에서부터 이어 붙인 것
+    private fun ValuationCardUiState.lines(): List<UiText> = evidence.flatMap { it.lines }
 
     private fun months(n: Int) = UiText(R.string.period_months, listOf(n))
     private fun years(n: Int) = UiText(R.string.period_years, listOf(n))
@@ -134,6 +138,8 @@ class MoodUiMapperTest {
 
     // R-09, R-10 묶음과 항목 줄
 
+    private val spyLink = ItemLink("SPY", ChartRange.THREE_MONTHS)
+
     @Test
     fun `R-09 R-10 데이터 A의 전체 시장 장세 화면의 묶음과 항목`() {
         val groups = regime(dataA()).groups
@@ -145,9 +151,9 @@ class MoodUiMapperTest {
         assertEquals(ScoreTone.POSITIVE, stocks.scoreTone)
         assertEquals(
             listOf(
-                IndicatorUiState(UiText(R.string.indicator_above_average), null, UiText(R.string.evidence_above_average, listOf(50, "0.0%")), "0.0", ScoreTone.ZERO),
-                IndicatorUiState(UiText(R.string.indicator_from_high), null, UiText(R.string.evidence_from_high, listOf(months(3), "0.0%")), "+1.0", ScoreTone.POSITIVE),
-                IndicatorUiState(UiText(R.string.indicator_average_slope), null, UiText(R.string.evidence_average_slope, listOf(50, 20, "0.0%")), "+1.0", ScoreTone.POSITIVE),
+                IndicatorUiState(UiText(R.string.indicator_above_average), null, UiText(R.string.evidence_above_average, listOf(50, "0.0%")), "0.0", ScoreTone.ZERO, spyLink),
+                IndicatorUiState(UiText(R.string.indicator_from_high), null, UiText(R.string.evidence_from_high, listOf(months(3), "0.0%")), "+1.0", ScoreTone.POSITIVE, spyLink),
+                IndicatorUiState(UiText(R.string.indicator_average_slope), null, UiText(R.string.evidence_average_slope, listOf(50, 20, "0.0%")), "+1.0", ScoreTone.POSITIVE, spyLink),
             ),
             stocks.indicators,
         )
@@ -254,17 +260,17 @@ class MoodUiMapperTest {
         assertEquals(UiText(R.string.price_position_name), mood.pricePosition.name)
         assertEquals(withSymbol(R.string.target_broad_market, "SPY"), mood.pricePosition.subtitle)
         assertEquals(scoreText(50, R.string.valuation_middle), mood.pricePosition.scoreText)
-        assertEquals(emptyList<UiText>(), mood.pricePosition.evidence)
+        assertEquals(emptyList<EvidenceBlockUiState>(), mood.pricePosition.evidence)
         assertTrue(mood.pricePosition.showLink)
         assertEquals(UiText(R.string.rate_burden_name), mood.rateBurden.name)
         assertEquals(UiText(R.string.rate_burden_subtitle, listOf("2.00%")), mood.rateBurden.subtitle)
         assertEquals(scoreText(50, R.string.valuation_middle), mood.rateBurden.scoreText)
-        assertEquals(emptyList<UiText>(), mood.rateBurden.evidence)
+        assertEquals(emptyList<EvidenceBlockUiState>(), mood.rateBurden.evidence)
         assertTrue(mood.rateBurden.showLink)
 
         val sector = requireNotNull(mapper.sector(overview(dataA()), "semiconductors"))
         assertEquals(withSymbol(R.string.target_semiconductors, "SMH"), sector.pricePosition.subtitle)
-        assertEquals(emptyList<UiText>(), sector.pricePosition.evidence)
+        assertEquals(emptyList<EvidenceBlockUiState>(), sector.pricePosition.evidence)
         assertTrue(sector.pricePosition.showLink)
     }
 
@@ -413,7 +419,7 @@ class MoodUiMapperTest {
                 UiText(R.string.price_evidence_average, listOf(5, "0.0%", years(3), "0.0%")),
                 UiText(R.string.price_evidence_drawdown, listOf("0.0%", months(3), "0.0%")),
             ),
-            price(dataA()).main.evidence,
+            price(dataA()).main.lines(),
         )
     }
 
@@ -436,7 +442,7 @@ class MoodUiMapperTest {
                 UiText(R.string.price_evidence_average, listOf(2, "+4.1%", years(3), "+21.4%")),
                 UiText(R.string.price_evidence_drawdown, listOf("-3.2%", months(3), "+5.8%")),
             ),
-            price(dataA().replaceSeries("SPY", closes), rules = changed).main.evidence,
+            price(dataA().replaceSeries("SPY", closes), rules = changed).main.lines(),
         )
     }
 
@@ -449,17 +455,23 @@ class MoodUiMapperTest {
         .set(MoodTestData.POLICY_RATE, "2026-11-23", 3.88)
         .set(MoodTestData.CONSUMER_PRICE, "2026-10-01", 312.3)
 
-    private fun rising(change: String) = UiText(R.string.rate_evidence_year_change, listOf(change, UiText(R.string.rate_evidence_rising)))
+    private fun rising(realYield: String, change: String) =
+        UiText(R.string.rate_evidence_real_yield_change, listOf(realYield, change, UiText(R.string.rate_evidence_rising)))
+
+    private fun same(realYield: String) = UiText(R.string.rate_evidence_real_yield_same, listOf(realYield))
+    private fun treasury(value: Any) = UiText(R.string.rate_evidence_treasury, listOf(value))
+    private fun policy(value: Any) = UiText(R.string.rate_evidence_policy, listOf(value))
 
     @Test
     fun `R-69 데이터 A의 금리 부담 화면 메인 카드의 근거`() {
         assertEquals(
             listOf(
-                UiText(R.string.rate_evidence_year_same),
-                UiText(R.string.rate_evidence_rates, listOf("4.00%", "3.50%")),
+                same("2.00%"),
+                treasury("4.00%"),
+                policy("3.50%"),
                 UiText(R.string.rate_evidence_inflation, listOf("3.0%", "2", "+1.0%p", 10)),
             ),
-            rate(dataA()).main.evidence,
+            rate(dataA()).main.lines(),
         )
     }
 
@@ -469,27 +481,28 @@ class MoodUiMapperTest {
         assertEquals(UiText(R.string.rate_burden_subtitle, listOf("2.79%")), card.subtitle)
         assertEquals(
             listOf(
-                rising("+0.97%p"),
-                UiText(R.string.rate_evidence_rates, listOf("4.92%", "3.88%")),
+                rising("2.79%", "+0.97%p"),
+                treasury("4.92%"),
+                policy("3.88%"),
                 UiText(R.string.rate_evidence_inflation, listOf("4.1%", "2", "+2.1%p", 10)),
             ),
-            card.evidence,
+            card.lines(),
         )
     }
 
     @Test
     fun `R-69 차이가 음수면 내리는 중`() {
         assertEquals(
-            UiText(R.string.rate_evidence_year_change, listOf("-0.18%p", UiText(R.string.rate_evidence_falling))),
-            rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.97)).main.evidence[0],
+            UiText(R.string.rate_evidence_real_yield_change, listOf("2.79%", "-0.18%p", UiText(R.string.rate_evidence_falling))),
+            rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.97)).main.lines()[0],
         )
     }
 
     @Test
     fun `R-69 적는 값이 0이면 1년 전과 같음`() {
-        val same = UiText(R.string.rate_evidence_year_same)
-        assertEquals(same, rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.79)).main.evidence[0])
-        assertEquals(same, rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.786)).main.evidence[0])
+        val same = same("2.79%")
+        assertEquals(same, rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.79)).main.lines()[0])
+        assertEquals(same, rate(rateData().set(MoodTestData.REAL_YIELD, "2025-11-21", 2.786)).main.lines()[0])
     }
 
     @Test
@@ -497,7 +510,7 @@ class MoodUiMapperTest {
         val builder = rateData()
             .set(MoodTestData.REAL_YIELD, "2026-11-23", 1.0)
             .set(MoodTestData.REAL_YIELD, "2025-11-21", 0.995)
-        assertEquals(rising("+0.01%p"), rate(builder).main.evidence[0])
+        assertEquals(rising("1.00%", "+0.01%p"), rate(builder).main.lines()[0])
     }
 
     @Test
@@ -507,7 +520,7 @@ class MoodUiMapperTest {
             .set(MoodTestData.CONSUMER_PRICE, "2026-09-01", 305.4)
         assertEquals(
             UiText(R.string.rate_evidence_inflation, listOf("1.8%", "2", "-0.2%p", 9)),
-            rate(builder).main.evidence[2],
+            rate(builder).main.lines()[3],
         )
     }
 
@@ -524,12 +537,10 @@ class MoodUiMapperTest {
             .set(MoodTestData.POLICY_RATE, "2026-11-21", 3.88)
         val card = rate(builder).main
         assertEquals(UiText(R.string.rate_burden_subtitle, listOf(withDate("2.79%", 11, 21))), card.subtitle)
-        assertEquals(
-            UiText(R.string.rate_evidence_rates, listOf(withDate("4.92%", 11, 21), withDate("3.88%", 11, 21))),
-            card.evidence[1],
-        )
+        assertEquals(treasury(withDate("4.92%", 11, 21)), card.lines()[1])
+        assertEquals(policy(withDate("3.88%", 11, 21)), card.lines()[2])
         // 첫 줄과 점수에는 날짜가 없다.
-        assertEquals(rising("+0.97%p"), card.evidence[0])
+        assertEquals(rising("2.79%", "+0.97%p"), card.lines()[0])
         // 점수: 실질금리의 날(11월 21일)까지 세 날의 위치 0.5, 0.5, 1.0의 평균
         assertEquals(scoreText(67, R.string.valuation_middle), card.scoreText)
         assertEquals(card.subtitle, main(builder).rateBurden.subtitle)
@@ -542,7 +553,8 @@ class MoodUiMapperTest {
             .set(MoodTestData.POLICY_RATE, "2026-11-20", 3.88)
         val card = rate(builder).main
         assertEquals(UiText(R.string.rate_burden_subtitle, listOf("2.79%")), card.subtitle)
-        assertEquals(UiText(R.string.rate_evidence_rates, listOf("4.92%", withDate("3.88%", 11, 20))), card.evidence[1])
+        assertEquals(treasury("4.92%"), card.lines()[1])
+        assertEquals(policy(withDate("3.88%", 11, 20)), card.lines()[2])
     }
 
     // R-91 매매 판단의 다른 기간 카드
@@ -768,7 +780,7 @@ class MoodUiMapperTest {
                 UiText(R.string.price_evidence_average, listOf(150, "0.0%", years(4), "0.0%")),
                 UiText(R.string.price_evidence_drawdown, listOf("0.0%", months(2), "0.0%")),
             ),
-            price(dataA(), rules = changed).main.evidence,
+            price(dataA(), rules = changed).main.lines(),
         )
     }
 }

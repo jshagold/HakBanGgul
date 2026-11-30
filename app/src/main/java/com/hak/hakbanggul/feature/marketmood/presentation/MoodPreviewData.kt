@@ -1,9 +1,20 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
+import com.hak.hakbanggul.core.ui.chart.ChartCardUiState
+import com.hak.hakbanggul.core.ui.chart.MiniChartUiState
+import com.hak.hakbanggul.feature.marketmood.domain.DefaultMoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
+import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
+import com.hak.hakbanggul.feature.marketmood.domain.TrailPoint
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
+import java.time.DayOfWeek
+import java.time.LocalDate
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 // 미리보기의 상태. 숫자와 날짜는 시안의 예시를 옮긴 것이다(그런 날이 아닐 때 수동 확인을 미리보기로 하기 위함이다).
 internal object MoodPreviewData {
@@ -74,7 +85,7 @@ internal object MoodPreviewData {
         score: Int = 14,
         stage: ValuationStage = ValuationStage.LOW,
         notice: UiText? = null,
-        evidence: List<UiText> = emptyList(),
+        evidence: List<EvidenceBlockUiState> = emptyList(),
         showLink: Boolean = true,
     ) = ValuationCardUiState(
         name = UiText(R.string.price_position_name),
@@ -87,9 +98,14 @@ internal object MoodPreviewData {
         showLink = showLink,
     )
 
-    fun priceEvidence(short: String, long: String, drawdown: String, threeMonth: String) = listOf(
-        UiText(R.string.price_evidence_average, listOf(200, short, years(3), long)),
-        UiText(R.string.price_evidence_drawdown, listOf(drawdown, months(3), threeMonth)),
+    fun priceEvidence(short: String, long: String, drawdown: String, threeMonth: String, symbol: String = "SPY") = listOf(
+        EvidenceBlockUiState(
+            listOf(
+                UiText(R.string.price_evidence_average, listOf(200, short, years(3), long)),
+                UiText(R.string.price_evidence_drawdown, listOf(drawdown, months(3), threeMonth)),
+            ),
+            ItemLink(symbol, ChartRange.TWO_YEARS),
+        ),
     )
 
     fun rateCard(
@@ -97,7 +113,7 @@ internal object MoodPreviewData {
         score: Int = 96,
         stage: ValuationStage = ValuationStage.HIGH,
         notice: UiText? = null,
-        evidence: List<UiText> = emptyList(),
+        evidence: List<EvidenceBlockUiState> = emptyList(),
         showLink: Boolean = true,
     ) = ValuationCardUiState(
         name = UiText(R.string.rate_burden_name),
@@ -111,17 +127,18 @@ internal object MoodPreviewData {
     )
 
     fun rateEvidence(
-        yearLine: UiText = UiText(R.string.rate_evidence_year_change, listOf("+0.97%p", UiText(R.string.rate_evidence_rising))),
-        treasury: Any = "4.92%",
+        yearLine: UiText = UiText(R.string.rate_evidence_real_yield_change, listOf("2.79%", "+0.97%p", UiText(R.string.rate_evidence_rising))),
+        treasury: Any = withDate("4.92%", 11, 23),
         policy: Any = withDate("3.88%", 11, 23),
         inflation: String = "3.7%",
         gap: String = "+1.7%p",
         month: Int = 9,
     ) = listOf(
-        yearLine,
-        UiText(R.string.rate_evidence_rates, listOf(treasury, policy)),
-        UiText(R.string.rate_evidence_inflation, listOf(inflation, "2", gap, month)),
-    )
+        "DFII10" to yearLine,
+        "DGS10" to UiText(R.string.rate_evidence_treasury, listOf(treasury)),
+        "DFF" to UiText(R.string.rate_evidence_policy, listOf(policy)),
+        "CPIAUCSL" to UiText(R.string.rate_evidence_inflation, listOf(inflation, "2", gap, month)),
+    ).map { (id, line) -> EvidenceBlockUiState(listOf(line), ItemLink(id, ChartRange.TWO_YEARS)) }
 
     // 섹터 줄: 이름, ETF 기호, 장세, 주가 위치 점수와 단계
     private data class Sector(val id: String, val nameRes: Int, val symbol: String, val stage: MarketStage, val score: Int, val valuation: ValuationStage)
@@ -207,8 +224,8 @@ internal object MoodPreviewData {
     )
 
     // 묶음 카드
-    fun indicator(nameRes: Int, evidence: UiText, score: String, tone: ScoreTone, suffixRes: Int? = null) =
-        IndicatorUiState(UiText(nameRes), suffixRes?.let { UiText(it) }, evidence, score, tone)
+    fun indicator(nameRes: Int, evidence: UiText, score: String, tone: ScoreTone, suffixRes: Int? = null, seriesId: String = "SPY") =
+        IndicatorUiState(UiText(nameRes), suffixRes?.let { UiText(it) }, evidence, score, tone, ItemLink(seriesId, ChartRange.THREE_MONTHS))
 
     fun groups(
         target: UiText = withSymbol(R.string.target_broad_market, "SPY"),
@@ -247,8 +264,9 @@ internal object MoodPreviewData {
                         "0.0",
                         ScoreTone.ZERO,
                         R.string.indicator_yield_curve_suffix,
+                        "T10Y2Y",
                     ),
-                    indicator(R.string.indicator_high_yield_spread, withDate("3.63%", 11, 23), "+1.0", ScoreTone.POSITIVE),
+                    indicator(R.string.indicator_high_yield_spread, withDate("3.63%", 11, 23), "+1.0", ScoreTone.POSITIVE, seriesId = "BAMLH0A0HYM2"),
                 ),
             ),
         )
@@ -268,6 +286,7 @@ internal object MoodPreviewData {
         drop: String,
         slope: String,
         pending: UiText? = null,
+        miniChart: MiniChartUiState = regimeMini(),
     ) = OtherPeriodCardUiState.Regime(
         name = name,
         periodText = UiText(R.string.regime_period_label, listOf(period)),
@@ -277,6 +296,7 @@ internal object MoodPreviewData {
         stageName = stageText(stage),
         gaugePosition = gauge,
         pendingNotice = pending,
+        miniChart = miniChart,
         evidence = listOf(
             UiText(R.string.regime_period_evidence, listOf(averageDays, average, period, drop)),
             UiText(R.string.evidence_average_slope, listOf(averageDays, slopeDays, slope)),
@@ -284,14 +304,21 @@ internal object MoodPreviewData {
     )
 
     // 매매 판단의 다른 기간 카드
-    fun otherValuation(price: Boolean, period: UiText, score: Int, stage: ValuationStage, notice: UiText? = null) =
-        OtherPeriodCardUiState.Valuation(
+    fun otherValuation(
+        price: Boolean,
+        period: UiText,
+        score: Int,
+        stage: ValuationStage,
+        notice: UiText? = null,
+        miniChart: MiniChartUiState = valuationMini(price),
+    ) = OtherPeriodCardUiState.Valuation(
             name = UiText(if (price) R.string.price_position_name else R.string.rate_burden_name),
             periodText = UiText(R.string.valuation_period_label, listOf(period)),
             scoreText = valuationScore(price, score, stage),
             stage = stage,
             gauge = gauge(price, score),
             notice = notice,
+            miniChart = miniChart,
         )
 
     fun unavailableValuation(price: Boolean, period: UiText) = OtherPeriodCardUiState.Unavailable(
@@ -299,4 +326,65 @@ internal object MoodPreviewData {
         periodText = UiText(R.string.valuation_period_label, listOf(period)),
         message = UiText(R.string.valuation_period_unavailable, listOf(period)),
     )
+
+    // 지나온 흐름. 시안처럼 보이게 만든 가짜 흐름(물결 모양)을 TrailChartMapper에 넣어 만든다.
+    // 흐름의 마지막 날은 2026-11-24다. start가 범위 시작보다 늦으면 앞이 값 없음이다.
+
+    private val rules = DefaultMoodRules.rules
+    private val charts = TrailChartMapper()
+    private val lastDay: LocalDate = LocalDate.of(2026, 11, 24)
+    private val fiveYearsAgo: LocalDate = lastDay.minusYears(6)
+
+    private fun weekdays(start: LocalDate): List<LocalDate> =
+        generateSequence(start) { it.plusDays(1) }
+            .takeWhile { !it.isAfter(lastDay) }
+            .filter { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY }
+            .toList()
+
+    // 장세: 종합 점수는 -1~+1의 물결, 단계는 규칙의 경계로 가른다.
+    fun regimeTrail(start: LocalDate = fiveYearsAgo): List<TrailPoint<MarketStage>> =
+        weekdays(start).mapIndexed { i, day ->
+            val value = ((0.55 * sin(i / 37.0) + 0.3 * sin(i / 9.0)) * 100).roundToInt() / 100.0
+            val stage = when {
+                value >= rules.regime.upperBoundary -> MarketStage.BULL
+                value >= 0.0 -> MarketStage.NEUTRAL
+                value >= rules.regime.lowerBoundary -> MarketStage.WEAK
+                else -> MarketStage.BEAR
+            }
+            TrailPoint(day, value, stage)
+        }
+
+    // 매매 판단: 점수는 0~100의 물결, 단계는 규칙의 경계로 가른다.
+    fun valuationTrail(start: LocalDate = fiveYearsAgo): List<TrailPoint<ValuationStage>> =
+        weekdays(start).mapIndexed { i, day ->
+            val score = (50 + 40 * sin(i / 53.0) + 9 * sin(i / 11.0)).roundToInt().coerceIn(0, 100)
+            val stage = when {
+                score <= rules.valuation.lowBoundary -> ValuationStage.LOW
+                score >= rules.valuation.highBoundary -> ValuationStage.HIGH
+                else -> ValuationStage.MIDDLE
+            }
+            TrailPoint(day, score.toDouble(), stage)
+        }
+
+    fun regimeChart(range: ChartRange = ChartRange.THREE_MONTHS, name: UiText = broadRegime, start: LocalDate = fiveYearsAgo): ChartCardUiState =
+        charts.regimeCard(rules, name, regimeTrail(start), range)
+
+    fun regimeMini(range: ChartRange = ChartRange.THREE_MONTHS, start: LocalDate = fiveYearsAgo): MiniChartUiState =
+        charts.regimeMini(rules, regimeTrail(start), range)
+
+    private fun kind(price: Boolean) = if (price) TrailChartMapper.Valuation.PRICE_POSITION else TrailChartMapper.Valuation.RATE_BURDEN
+
+    fun valuationChart(price: Boolean, range: ChartRange = ChartRange.TWO_YEARS, start: LocalDate = fiveYearsAgo): ChartCardUiState =
+        charts.valuationCard(rules, kind(price), valuationTrail(start), range)
+
+    fun valuationMini(
+        price: Boolean,
+        range: ChartRange = ChartRange.TWO_YEARS,
+        start: LocalDate = fiveYearsAgo,
+        length: PeriodLength = PeriodLength(1, PeriodUnit.YEARS),
+    ): MiniChartUiState = charts.valuationMini(rules, kind(price), length, valuationTrail(start), range)
+
+    // "다른 기간으로 보면" 아래의 설명
+    fun otherPeriodsDescription(chartMeaningRes: Int) =
+        UiText(R.string.other_periods_description_with_chart, listOf(UiText(R.string.other_periods_description), UiText(chartMeaningRes)))
 }

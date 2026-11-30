@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
+import com.hak.hakbanggul.core.ui.chart.MiniChartUiState
 import androidx.annotation.StringRes
 import com.hak.hakbanggul.core.model.DataSource
 import com.hak.hakbanggul.core.ui.KeyBadgeKind
@@ -115,10 +116,16 @@ data class ValuationCardUiState(
     val gauge: ValuationGaugeUiState,
     // 점수로 정한 단계와 표시 단계가 다른 날만 있다.
     val notice: UiText?,
-    // 근거 줄, 위에서부터. 근거를 넣지 않는 카드에서는 빈 목록이다.
-    val evidence: List<UiText>,
+    // 근거 덩이, 위에서부터. 근거를 넣지 않는 카드에서는 빈 목록이다.
+    val evidence: List<EvidenceBlockUiState>,
     // 아래에 "근거와 다른 기간" 링크 줄을 보일지
     val showLink: Boolean,
+)
+
+// 매매 판단 카드의 근거 한 덩이: 줄들과 눌렀을 때 여는 항목
+data class EvidenceBlockUiState(
+    val lines: List<UiText>,
+    val link: ItemLink?,
 )
 
 // 매매 판단 카드의 눈금
@@ -148,6 +155,8 @@ sealed interface OtherPeriodCardUiState {
         val stageName: UiText,
         val gaugePosition: Float,
         val pendingNotice: UiText?,
+        // 작은 차트(그 카드의 콘텐츠의 지나온 흐름)
+        val miniChart: MiniChartUiState,
         // 근거 두 줄
         val evidence: List<UiText>,
     ) : OtherPeriodCardUiState
@@ -160,6 +169,7 @@ sealed interface OtherPeriodCardUiState {
         val stage: ValuationStage,
         val gauge: ValuationGaugeUiState,
         val notice: UiText?,
+        val miniChart: MiniChartUiState,
     ) : OtherPeriodCardUiState
 
     // 받아 둔 값이 모자라 낼 수 없는 기간
@@ -221,4 +231,6 @@ data class IndicatorUiState(
     val evidence: UiText,
     val scoreText: String,
     val scoreTone: ScoreTone,
+    // 줄을 눌렀을 때 여는 항목
+    val link: ItemLink?,
 )

@@ -8,8 +8,19 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability.AVAILABLE
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.INVALID
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
 import com.hak.hakbanggul.core.network.FakeApiKeyProvider
+import com.hak.hakbanggul.core.model.DataFetchError
+import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
+import com.hak.hakbanggul.core.ui.chart.ChartCardUiState
+import com.hak.hakbanggul.core.ui.chart.ChartUiState
+import com.hak.hakbanggul.core.ui.chart.MiniChartUiState
+import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
+import kotlinx.coroutines.CompletableDeferred
+import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
+import com.hak.hakbanggul.feature.marketmood.domain.FakeClock
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketmood.domain.FetchFreshness
+import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
@@ -17,6 +28,8 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
+import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
+import com.hak.hakbanggul.feature.marketmood.domain.RefreshMarketDataUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
@@ -24,6 +37,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -41,6 +55,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 // 데이터 A, 키 둘 AVAILABLE, 시험용 규칙
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,7 +64,7 @@ class DetailViewModelsTest {
     private val repository = FakeMarketDataRepository().apply { setStored(dataA(), null) }
     private val rulesRepository = FakeMoodRulesRepository()
     private val keys = FakeApiKeyProvider()
-    private val mapper = MoodUiMapper()
+    private val mapper = MoodUiMapper(TrailChartMapper())
 
     @After
     fun tearDown() {
@@ -58,6 +73,7 @@ class DetailViewModelsTest {
 
     private lateinit var overview: ObserveMarketOverviewUseCase
     private lateinit var sourceKeys: ObserveSourceKeysUseCase
+    private lateinit var refresher: MarketDataRefresher
 
     private fun TestScope.setUp(dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -70,14 +86,26 @@ class DetailViewModelsTest {
             CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         )
         sourceKeys = ObserveSourceKeysUseCase(rulesRepository, keys)
+        val clock = FakeClock(Instant.parse("2026-11-24T01:00:00Z"))
+        val observeMood = ObserveMoodUseCase(rulesRepository, repository, calculator, UnconfinedTestDispatcher(testScheduler))
+        refresher = MarketDataRefresher(
+            RefreshMarketDataUseCase(repository, rulesRepository, calculator, FetchFreshness(), DEFAULT_PACING, clock),
+            observeMood,
+            sourceKeys,
+            repository,
+            rulesRepository,
+            FetchFreshness(),
+            clock,
+            CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
+        )
     }
 
     private fun handle(targetId: String) = SavedStateHandle(mapOf(TARGET_ID_ARG to targetId))
 
-    private fun TestScope.regimeVm(id: String = "broad_market") = RegimeViewModel(handle(id), overview, sourceKeys, mapper).also { runCurrent() }
-    private fun TestScope.priceVm(id: String = "broad_market") = PricePositionViewModel(handle(id), overview, sourceKeys, mapper).also { runCurrent() }
-    private fun TestScope.rateVm() = RateBurdenViewModel(overview, sourceKeys, mapper).also { runCurrent() }
-    private fun TestScope.sectorVm(id: String = "semiconductors") = SectorViewModel(handle(id), overview, sourceKeys, mapper).also { runCurrent() }
+    private fun TestScope.regimeVm(id: String = "broad_market") = RegimeViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
+    private fun TestScope.priceVm(id: String = "broad_market") = PricePositionViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
+    private fun TestScope.rateVm() = RateBurdenViewModel(overview, sourceKeys, refresher, mapper).also { runCurrent() }
+    private fun TestScope.sectorVm(id: String = "semiconductors") = SectorViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
 
     private fun <T> StateFlow<DetailUiState<T>>.shown(): T = (value as DetailUiState.Shown<T>).content
 
@@ -109,7 +137,7 @@ class DetailViewModelsTest {
         val broad = priceVm().uiState.shown()
         assertEquals(withSymbol(R.string.target_broad_market, "SPY"), broad.targetText)
         assertEquals(UiText(R.string.valuation_title, listOf(years(2))), broad.valuationTitle)
-        assertEquals(2, broad.main.evidence.size)
+        assertEquals(2, broad.main.evidence.flatMap { it.lines }.size)
         assertFalse(broad.main.showLink)
         assertEquals(3, broad.otherPeriods.size)
         assertEquals(withSymbol(R.string.target_semiconductors, "SMH"), priceVm("semiconductors").uiState.shown().targetText)
@@ -120,7 +148,7 @@ class DetailViewModelsTest {
         setUp()
         val state = rateVm().uiState.shown()
         assertEquals(UiText(R.string.valuation_title, listOf(years(2))), state.valuationTitle)
-        assertEquals(3, state.main.evidence.size)
+        assertEquals(4, state.main.evidence.flatMap { it.lines }.size)
         assertFalse(state.main.showLink)
         assertEquals(3, state.otherPeriods.size)
     }
@@ -210,11 +238,11 @@ class DetailViewModelsTest {
     private fun symbolText(symbol: String) = UiText(R.string.detail_target_symbol, listOf(symbol))
 
     private fun TestScope.calculatingVms(): List<StateFlow<out DetailUiState<*>>> = listOf(
-        RegimeViewModel(handle("broad_market"), overview, sourceKeys, mapper).uiState,
-        RegimeViewModel(handle("semiconductors"), overview, sourceKeys, mapper).uiState,
-        PricePositionViewModel(handle("broad_market"), overview, sourceKeys, mapper).uiState,
-        RateBurdenViewModel(overview, sourceKeys, mapper).uiState,
-        SectorViewModel(handle("semiconductors"), overview, sourceKeys, mapper).uiState,
+        RegimeViewModel(handle("broad_market"), overview, sourceKeys, refresher, mapper).uiState,
+        RegimeViewModel(handle("semiconductors"), overview, sourceKeys, refresher, mapper).uiState,
+        PricePositionViewModel(handle("broad_market"), overview, sourceKeys, refresher, mapper).uiState,
+        RateBurdenViewModel(overview, sourceKeys, refresher, mapper).uiState,
+        SectorViewModel(handle("semiconductors"), overview, sourceKeys, refresher, mapper).uiState,
     )
 
     @Test
@@ -277,9 +305,9 @@ class DetailViewModelsTest {
     fun `R-111 계산 중이어도 규칙에 없는 대상이면 BackToMain`() = runTest {
         setUp(HeldDispatcher(StandardTestDispatcher(testScheduler)))
         listOf(
-            RegimeViewModel(handle("unknown"), overview, sourceKeys, mapper).uiState,
-            PricePositionViewModel(handle("unknown"), overview, sourceKeys, mapper).uiState,
-            SectorViewModel(handle("unknown"), overview, sourceKeys, mapper).uiState,
+            RegimeViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
+            PricePositionViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
+            SectorViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
         ).forEach { assertEquals(DetailUiState.BackToMain, it.value) }
     }
 
@@ -295,5 +323,134 @@ class DetailViewModelsTest {
         runCurrent()
 
         flows.forEach { assertEquals(DetailUiState.BackToMain, it.value) }
+    }
+
+    // R-126, R-127, R-131, R-137 고른 범위 (버전업-005)
+
+    // 작은 차트를 빈 것으로 바꾼 카드(작은 차트 말고는 범위와 상관없는지 견줄 때 쓴다)
+    private val blankMini = MiniChartUiState(ChartUiState(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null), null)
+
+    private fun OtherPeriodCardUiState.withoutMini(): OtherPeriodCardUiState = when (this) {
+        is OtherPeriodCardUiState.Regime -> copy(miniChart = blankMini)
+        is OtherPeriodCardUiState.Valuation -> copy(miniChart = blankMini)
+        is OtherPeriodCardUiState.Unavailable -> this
+    }
+
+    private fun RegimeDetailUiState.miniLabels() = otherPeriods.map { (it as OtherPeriodCardUiState.Regime).miniChart.chart.xLabels.first().text }
+
+    @Test
+    fun `R-126 장세 화면은 3개월로 열리고 작은 차트도 3개월`() = runTest {
+        setUp()
+        val state = regimeVm().uiState.shown()
+        assertEquals(ChartRange.THREE_MONTHS, state.chart.selectedRange)
+        assertEquals(List(2) { UiText(R.string.chart_axis_month, listOf(9)) }, state.miniLabels())
+    }
+
+    @Test
+    fun `R-126 1년을 고르면 차트 카드와 작은 차트만 1년으로 바뀐다`() = runTest {
+        setUp()
+        val vm = regimeVm()
+        val before = vm.uiState.shown()
+
+        vm.onRangeSelected(ChartRange.ONE_YEAR)
+        runCurrent()
+
+        val after = vm.uiState.shown()
+        assertEquals(ChartRange.ONE_YEAR, after.chart.selectedRange)
+        assertEquals(List(2) { UiText(R.string.chart_axis_year_month, listOf(25, 12)) }, after.miniLabels())
+        assertEquals(before.main, after.main)
+        assertEquals(before.groups, after.groups)
+        assertEquals(before.otherPeriods.map { it.withoutMini() }, after.otherPeriods.map { it.withoutMini() })
+    }
+
+    @Test
+    fun `R-131 1년을 고른 뒤 받아 둔 값이 바뀌어도 범위는 그대로`() = runTest {
+        setUp()
+        val vm = regimeVm()
+        vm.onRangeSelected(ChartRange.ONE_YEAR)
+        runCurrent()
+        val before = vm.uiState.shown().main.compositeScoreText
+
+        repository.setStored(dataB(), null)
+        runCurrent()
+
+        val after = vm.uiState.shown()
+        assertNotEquals(before, after.main.compositeScoreText)
+        assertEquals(ChartRange.ONE_YEAR, after.chart.selectedRange)
+    }
+
+    @Test
+    fun `R-137 같은 SavedStateHandle로 다시 만들면 메인 범위`() = runTest {
+        setUp()
+        val savedState = handle("broad_market")
+        val vm = RegimeViewModel(savedState, overview, sourceKeys, refresher, mapper).also { runCurrent() }
+        vm.onRangeSelected(ChartRange.ONE_YEAR)
+        runCurrent()
+
+        val again = RegimeViewModel(savedState, overview, sourceKeys, refresher, mapper).also { runCurrent() }
+        assertEquals(ChartRange.THREE_MONTHS, again.uiState.shown().chart.selectedRange)
+    }
+
+    @Test
+    fun `R-126 주가 위치와 금리 부담은 2년으로 열리고 5년을 고를 수 있다`() = runTest {
+        setUp()
+        val price = priceVm()
+        val rate = rateVm()
+        assertEquals(ChartRange.TWO_YEARS, price.uiState.shown().chart.selectedRange)
+        assertEquals(ChartRange.TWO_YEARS, rate.uiState.shown().chart.selectedRange)
+
+        price.onRangeSelected(ChartRange.FIVE_YEARS)
+        rate.onRangeSelected(ChartRange.FIVE_YEARS)
+        runCurrent()
+
+        assertEquals(ChartRange.FIVE_YEARS, price.uiState.shown().chart.selectedRange)
+        assertEquals(ChartRange.FIVE_YEARS, rate.uiState.shown().chart.selectedRange)
+    }
+
+    @Test
+    fun `R-93 섹터 화면의 상태에는 차트가 없다`() = runTest {
+        setUp()
+        sectorVm().uiState.shown()
+        assertTrue(SectorUiState::class.java.declaredFields.none { ChartCardUiState::class.java.isAssignableFrom(it.type) })
+    }
+
+    // R-99, R-111 MoodStatus로 정하는 본문
+
+    @Test
+    fun `R-111 받아 둔 값이 없고 받는 중이면 계산 중에는 Calculating, 계산이 끝나면 BackToMain`() = runTest {
+        repository.setStored(null, null)
+        val wait = CompletableDeferred<Unit>()
+        repository.fetchAnswer = { _, _ ->
+            wait.await()
+            FetchResult.Failure(DataFetchError.NO_CONNECTION)
+        }
+        val dispatcher = HeldDispatcher(StandardTestDispatcher(testScheduler))
+        setUp(dispatcher)
+        refresher.refresh()
+        runCurrent()
+        assertTrue(refresher.state.value.isRefreshing)
+        val flows = calculatingVms()
+        flows.forEach { assertTrue(it.value is DetailUiState.Calculating) }
+
+        dispatcher.release()
+        runCurrent()
+        flows.forEach { assertEquals(DetailUiState.BackToMain, it.value) }
+        wait.complete(Unit)
+        runCurrent()
+    }
+
+    @Test
+    fun `R-111 계산 중에 받기가 실패로 끝나도 Calculating 그대로`() = runTest {
+        repository.answerFailure()
+        setUp(HeldDispatcher(StandardTestDispatcher(testScheduler)))
+        val flows = calculatingVms()
+        refresher.refresh()
+        runCurrent()
+        assertTrue(refresher.state.value.lastFailure != null)
+        flows.forEach { assertTrue(it.value is DetailUiState.Calculating) }
+    }
+
+    private fun FakeMarketDataRepository.answerFailure() {
+        fetchAnswer = { _, _ -> FetchResult.Failure(DataFetchError.NO_CONNECTION) }
     }
 }

@@ -121,11 +121,8 @@
     <string name="valuation_notice_high">점수는 %1$d이지만 아직 \'%2$s\'입니다. %3$d 이하가 되어야 보통으로 바뀝니다.</string>
     <string name="price_evidence_average">%1$d일 평균보다 %2$s · %3$s 평균보다 %4$s</string>
     <string name="price_evidence_drawdown">고점보다 %1$s · %2$s 전보다 %3$s</string>
-    <string name="rate_evidence_year_change">1년 전보다 %1$s · %2$s</string>
     <string name="rate_evidence_rising">오르는 중</string>
     <string name="rate_evidence_falling">내리는 중</string>
-    <string name="rate_evidence_year_same">1년 전과 같음</string>
-    <string name="rate_evidence_rates">10년물 국채 %1$s · 기준금리 %2$s</string>
     <string name="rate_evidence_inflation">물가 %1$s · 목표 %2$s%%보다 %3$s · %4$d월 값</string>
     <!-- 홈 화면 위젯의 매매 판단 줄 -->
     <string name="widget_price_position_short">주가</string>
@@ -199,4 +196,36 @@
     <string name="chart_range_five_years">5년</string>
     <string name="chart_axis_month">%1$d월</string>
     <string name="chart_axis_year_month">%1$02d년 %2$d월</string>
+    <string name="chart_axis_value" translatable="false">%1$s</string>
+
+    <!-- 지나온 흐름 (시장 분위기) -->
+    <string name="chart_subtitle_regime">%1$s · 최근 %2$s (메인)</string>
+    <string name="chart_subtitle_valuation">%1$s · 지난 %2$s과 비교 (메인)</string>
+    <string name="chart_explain_regime_line">선은 그날의 종합 점수(-1~+1)</string>
+    <string name="chart_explain_regime_ends">+1은 주식 세 항목과 채권 신호가 모두 좋은 쪽, -1은 모두 나쁜 쪽</string>
+    <string name="chart_explain_regime_stages">%1$s 이상 불장, 0~%1$s 중립, %2$s~0 약세, %2$s 아래 물장</string>
+    <string name="chart_explain_price_ends">100은 지난 %1$s 중 가장 비싼 쪽, 0은 가장 싼 쪽</string>
+    <string name="chart_explain_price_stages">%1$d 이하면 싼 편, %2$d 이상이면 비싼 편</string>
+    <string name="chart_explain_rate_ends">100은 지난 %1$s 중 실질금리가 가장 높은 쪽, 0은 가장 낮은 쪽</string>
+    <string name="chart_explain_rate_stages">%1$d 이하면 낮음, %2$d 이상이면 높음</string>
+    <string name="chart_explain_valuation_middle">50은 지난 %1$s의 한가운데</string>
+    <string name="chart_legend_composite">종합 점수</string>
+    <string name="chart_legend_score">점수</string>
+    <string name="chart_legend_boundaries">경계 %1$d, %2$d</string>
+    <string name="chart_footnote_regime">배경은 그날의 장세(%1$d거래일 규칙을 거친 단계)입니다. 선이 경계를 넘어도 %1$d거래일 이어져야 배경이 바뀝니다.</string>
+    <string name="chart_no_data_valuation">%1$s과 견줄 값은 %2$d년 %3$d월부터 있어 그 앞은 비어 있습니다.</string>
+    <string name="chart_no_data_regime">장세는 %1$d년 %2$d월부터 낼 수 있어 그 앞은 비어 있습니다.</string>
+    <string name="chart_date">%1$d년 %2$d월 %3$d일</string>
+    <string name="chart_tooltip_composite">종합 점수 %1$s</string>
+    <string name="chart_tooltip_regime">장세 %1$s</string>
+    <string name="chart_tooltip_price">주가 위치 %1$s</string>
+    <string name="chart_tooltip_rate">금리 부담 %1$s</string>
+    <string name="other_periods_description_with_chart">%1$s %2$s</string>
+    <string name="other_periods_chart_regime">작은 차트도 위가 불장 쪽(+1), 아래가 물장 쪽(-1)이고, 그 카드의 기간으로 낸 종합 점수입니다.</string>
+    <string name="other_periods_chart_price">작은 차트도 위가 비싼 쪽(100), 아래가 싼 쪽(0)이고, 그 카드의 기간과 견준 점수입니다.</string>
+    <string name="other_periods_chart_rate">작은 차트도 위가 높은 쪽(100), 아래가 낮은 쪽(0)이고, 그 카드의 기간과 견준 점수입니다.</string>
+    <string name="rate_evidence_real_yield_change">실질금리 %1$s · 1년 전보다 %2$s · %3$s</string>
+    <string name="rate_evidence_real_yield_same">실질금리 %1$s · 1년 전과 같음</string>
+    <string name="rate_evidence_treasury">10년물 국채 %1$s</string>
+    <string name="rate_evidence_policy">기준금리 %1$s</string>
 </resources>

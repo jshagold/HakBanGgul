@@ -1,11 +1,13 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.marketmood.domain.GroupAssessment
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorAssessment
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorEvidence
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
+import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MarketTarget
@@ -23,8 +25,8 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 // 한 벌(MarketOverview)로 화면 다섯의 카드 상태를 만든다. 글은 넘겨받은 한 벌과 그 안의 규칙(overview.rules)만으로 만든다.
-// 문구에 끼우는 일수와 기간의 이름은 모두 규칙에서 낸다.
-class MoodUiMapper @Inject constructor() {
+// 문구에 끼우는 일수와 기간의 이름은 모두 규칙에서 낸다. 차트 카드와 작은 차트는 TrailChartMapper로 만든다.
+class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
 
     private val formatter = MoodTextFormatter()
 
@@ -79,44 +81,60 @@ class MoodUiMapper @Inject constructor() {
     private fun symbolText(target: MarketTarget) = UiText(R.string.detail_target_symbol, listOf(TargetLabels.symbol(target)))
 
     // 장세 화면. 대상을 찾지 못하거나 메인 장세를 낼 수 없으면 null이다.
-    fun regimeDetail(overview: MarketOverview, targetId: String): RegimeDetailUiState? {
+    // range는 고른 범위이고, null이면 장세의 메인 기간의 범위다. 차트 말고는 범위와 상관없다.
+    fun regimeDetail(overview: MarketOverview, targetId: String, range: ChartRange?): RegimeDetailUiState? {
         val target = overview.target(targetId) ?: return null
-        val regime = target.mainRegime() ?: return null
+        val main = target.regimes.firstOrNull { it.isMain } ?: return null
+        val regime = main.value ?: return null
         val isBroadMarket = isBroadMarket(overview, target)
+        val selected = range ?: regimeMainRange(overview)
+        val name = TargetLabels.regimeName(target.target, isBroadMarket)
         return RegimeDetailUiState(
-            title = TargetLabels.regimeName(target.target, isBroadMarket),
+            title = name,
             symbol = if (isBroadMarket) null else TargetLabels.symbol(target.target),
             main = regimeCard(overview, target, regime, showLink = false),
+            chart = charts.regimeCard(overview.rules, name, main.trail, selected),
             evidenceBasis = UiText(R.string.evidence_basis, listOf(formatter.periodName(overview.rules.regime.mainPeriod().length))),
             groups = regime.groups.map { groupState(overview, target, it, regime.asOfDate) },
-            otherPeriods = otherRegimeCards(overview, target),
+            otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_regime),
+            otherPeriods = otherRegimeCards(overview, target, selected),
         )
     }
 
     // 주가 위치 화면. 대상을 찾지 못하거나 메인 주가 위치를 낼 수 없으면 null이다.
-    fun pricePositionDetail(overview: MarketOverview, targetId: String): PricePositionDetailUiState? {
+    // range는 고른 범위이고, null이면 매매 판단의 메인 기간의 범위다.
+    fun pricePositionDetail(overview: MarketOverview, targetId: String, range: ChartRange?): PricePositionDetailUiState? {
         val target = overview.target(targetId) ?: return null
-        val price = target.mainPricePosition() ?: return null
+        val main = target.pricePositions.firstOrNull { it.isMain } ?: return null
+        val price = main.value ?: return null
+        val selected = range ?: valuationMainRange(overview)
         return PricePositionDetailUiState(
             targetText = TargetLabels.nameWithSymbol(target.target),
             valuationTitle = valuationTitle(overview),
             valuationDescription = valuationDescription(overview),
             main = pricePositionCard(overview, target, price, withEvidence = true, showLink = false),
+            chart = charts.valuationCard(overview.rules, TrailChartMapper.Valuation.PRICE_POSITION, main.trail, selected),
+            otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_price),
             otherPeriods = target.pricePositions.filterNot { it.isMain }.map { content ->
-                otherValuationCard(overview, ValuationCard.PRICE_POSITION, content) { it.score to (it.scoredStage to it.displayedStage) }
+                otherValuationCard(overview, ValuationCard.PRICE_POSITION, content, selected) { it.score to (it.scoredStage to it.displayedStage) }
             },
         )
     }
 
     // 금리 부담 화면. 메인 금리 부담을 낼 수 없으면 null이다.
-    fun rateBurdenDetail(overview: MarketOverview): RateBurdenDetailUiState? {
-        val rate = overview.rateBurdens.firstOrNull { it.isMain }?.value ?: return null
+    // range는 고른 범위이고, null이면 매매 판단의 메인 기간의 범위다.
+    fun rateBurdenDetail(overview: MarketOverview, range: ChartRange?): RateBurdenDetailUiState? {
+        val main = overview.rateBurdens.firstOrNull { it.isMain } ?: return null
+        val rate = main.value ?: return null
+        val selected = range ?: valuationMainRange(overview)
         return RateBurdenDetailUiState(
             valuationTitle = valuationTitle(overview),
             valuationDescription = valuationDescription(overview),
             main = rateBurdenCard(overview, rate, withEvidence = true, showLink = false),
+            chart = charts.valuationCard(overview.rules, TrailChartMapper.Valuation.RATE_BURDEN, main.trail, selected),
+            otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_rate),
             otherPeriods = overview.rateBurdens.filterNot { it.isMain }.map { content ->
-                otherValuationCard(overview, ValuationCard.RATE_BURDEN, content) { it.score to (it.scoredStage to it.displayedStage) }
+                otherValuationCard(overview, ValuationCard.RATE_BURDEN, content, selected) { it.score to (it.scoredStage to it.displayedStage) }
             },
         )
     }
@@ -136,6 +154,16 @@ class MoodUiMapper @Inject constructor() {
             pricePosition = pricePositionCard(overview, target, price, withEvidence = false, showLink = true),
         )
     }
+
+    // 범위와 설명
+
+    private fun regimeMainRange(overview: MarketOverview) = ChartRanges.forLength(overview.rules.regime.mainPeriod().length)
+
+    private fun valuationMainRange(overview: MarketOverview) = ChartRanges.forLength(overview.rules.valuation.mainPeriod().length)
+
+    // "기간마다 따로 낸 판정입니다. 위의 판정이 메인입니다." 뒤에 작은 차트의 뜻을 붙인다.
+    private fun otherPeriodsDescription(chartMeaningRes: Int) =
+        UiText(R.string.other_periods_description_with_chart, listOf(UiText(R.string.other_periods_description), UiText(chartMeaningRes)))
 
     // 제목
 
@@ -193,7 +221,7 @@ class MoodUiMapper @Inject constructor() {
 
     // 장세의 다른 기간 카드(메인을 뺀 짧은 기간부터)
 
-    private fun otherRegimeCards(overview: MarketOverview, target: TargetOverview): List<OtherPeriodCardUiState> {
+    private fun otherRegimeCards(overview: MarketOverview, target: TargetOverview, range: ChartRange): List<OtherPeriodCardUiState> {
         val name = TargetLabels.regimeName(target.target, isBroadMarket(overview, target))
         return target.regimes.filterNot { it.isMain }.map { content ->
             val periodName = formatter.periodName(content.length)
@@ -212,6 +240,7 @@ class MoodUiMapper @Inject constructor() {
                     stageName = stageName(regime.displayedStage),
                     gaugePosition = gaugePosition(regime.compositeScore, regime.upperBoundary, regime.lowerBoundary),
                     pendingNotice = pendingNotice(regime),
+                    miniChart = charts.regimeMini(overview.rules, content.trail, range),
                     evidence = listOf(
                         UiText(
                             R.string.regime_period_evidence,
@@ -259,11 +288,23 @@ class MoodUiMapper @Inject constructor() {
             },
             scoreText = formatter.groupScore(group.score),
             scoreTone = formatter.scoreTone(group.score, GROUP_DECIMALS),
-            indicators = group.indicators.map { indicatorState(overview.rules.regime.mainPeriod(), it, asOfDate) },
+            indicators = group.indicators.map { indicator ->
+                val link = rule?.indicators?.firstOrNull { it.id == indicator.id }?.let { linkOf(overview, target, it) }
+                indicatorState(overview.rules.regime.mainPeriod(), indicator, asOfDate, link)
+            },
         )
     }
 
-    private fun indicatorState(period: RegimePeriod, indicator: IndicatorAssessment, asOfDate: LocalDate): IndicatorUiState {
+    // 항목 줄의 이동: 대상의 종가를 쓰는 항목은 그 대상의 종가 시리즈, 시리즈 항목은 그 시리즈. 처음 범위는 장세의 메인 기간의 범위다.
+    private fun linkOf(overview: MarketOverview, target: TargetOverview, rule: IndicatorRule): ItemLink {
+        val seriesId = when (val input = rule.input) {
+            IndicatorInput.TargetClose -> target.target.closeSeries.seriesId
+            is IndicatorInput.Series -> input.series.seriesId
+        }
+        return ItemLink(seriesId, regimeMainRange(overview))
+    }
+
+    private fun indicatorState(period: RegimePeriod, indicator: IndicatorAssessment, asOfDate: LocalDate, link: ItemLink?): IndicatorUiState {
         val label = IndicatorLabels.indicator(indicator.id)
         return IndicatorUiState(
             name = UiText(label.nameRes),
@@ -271,6 +312,7 @@ class MoodUiMapper @Inject constructor() {
             evidence = evidence(period, indicator.evidence, label, asOfDate),
             scoreText = formatter.itemScore(indicator.score),
             scoreTone = formatter.scoreTone(indicator.score, ITEM_DECIMALS),
+            link = link,
         )
     }
 
@@ -324,7 +366,7 @@ class MoodUiMapper @Inject constructor() {
             evidence = if (!withEvidence) {
                 emptyList()
             } else {
-                listOf(
+                val lines = listOf(
                     UiText(
                         R.string.price_evidence_average,
                         listOf(
@@ -343,6 +385,7 @@ class MoodUiMapper @Inject constructor() {
                         ),
                     ),
                 )
+                listOf(EvidenceBlockUiState(lines, ItemLink(target.target.closeSeries.seriesId, valuationMainRange(overview))))
             },
             showLink = showLink,
         )
@@ -362,16 +405,19 @@ class MoodUiMapper @Inject constructor() {
             evidence = if (!withEvidence) {
                 emptyList()
             } else {
+                val rules = overview.rules.valuation
+                val range = valuationMainRange(overview)
                 listOf(
-                    yearChangeLine(rate),
-                    UiText(
-                        R.string.rate_evidence_rates,
-                        listOf(
-                            datedValue(formatter.percent(rate.treasury10y.value), rate.treasury10y.date, asOfDate),
-                            datedValue(formatter.percent(rate.policyRate.value), rate.policyRate.date, asOfDate),
-                        ),
+                    rules.realYieldSeries to realYieldLine(rate),
+                    rules.treasury10ySeries to UiText(
+                        R.string.rate_evidence_treasury,
+                        listOf(datedValue(formatter.percent(rate.treasury10y.value), rate.treasury10y.date, asOfDate)),
                     ),
-                    UiText(
+                    rules.policyRateSeries to UiText(
+                        R.string.rate_evidence_policy,
+                        listOf(datedValue(formatter.percent(rate.policyRate.value), rate.policyRate.date, asOfDate)),
+                    ),
+                    rules.consumerPriceSeries to UiText(
                         R.string.rate_evidence_inflation,
                         listOf(
                             formatter.ratioPercent(rate.inflationRate),
@@ -380,25 +426,28 @@ class MoodUiMapper @Inject constructor() {
                             rate.inflationMonth.monthValue,
                         ),
                     ),
-                )
+                ).map { (series, line) -> EvidenceBlockUiState(listOf(line), ItemLink(series.seriesId, range)) }
             },
             showLink = showLink,
         )
     }
 
+    // 실질금리와 1년 전과의 차이. 실질금리의 날짜는 붙이지 않는다(카드 이름 아래에만 붙인다).
     // 0인지는 적는 값(소수 두 자리로 반올림한 값)으로 가른다.
-    private fun yearChangeLine(rate: RateBurdenAssessment): UiText =
-        when (formatter.scoreTone(rate.yearChange, YEAR_CHANGE_DECIMALS)) {
+    private fun realYieldLine(rate: RateBurdenAssessment): UiText {
+        val realYield = formatter.percent(rate.realYield)
+        return when (formatter.scoreTone(rate.yearChange, YEAR_CHANGE_DECIMALS)) {
             ScoreTone.POSITIVE -> UiText(
-                R.string.rate_evidence_year_change,
-                listOf(formatter.signedPercentPoint(rate.yearChange), UiText(R.string.rate_evidence_rising)),
+                R.string.rate_evidence_real_yield_change,
+                listOf(realYield, formatter.signedPercentPoint(rate.yearChange), UiText(R.string.rate_evidence_rising)),
             )
             ScoreTone.NEGATIVE -> UiText(
-                R.string.rate_evidence_year_change,
-                listOf(formatter.signedPercentPoint(rate.yearChange), UiText(R.string.rate_evidence_falling)),
+                R.string.rate_evidence_real_yield_change,
+                listOf(realYield, formatter.signedPercentPoint(rate.yearChange), UiText(R.string.rate_evidence_falling)),
             )
-            ScoreTone.ZERO -> UiText(R.string.rate_evidence_year_same)
+            ScoreTone.ZERO -> UiText(R.string.rate_evidence_real_yield_same, listOf(realYield))
         }
+    }
 
     private fun valuationCard(
         overview: MarketOverview,
@@ -407,7 +456,7 @@ class MoodUiMapper @Inject constructor() {
         score: Int,
         scoredStage: ValuationStage,
         displayedStage: ValuationStage,
-        evidence: List<UiText>,
+        evidence: List<EvidenceBlockUiState>,
         showLink: Boolean,
     ) = ValuationCardUiState(
         name = UiText(if (card == ValuationCard.PRICE_POSITION) R.string.price_position_name else R.string.rate_burden_name),
@@ -425,6 +474,7 @@ class MoodUiMapper @Inject constructor() {
         overview: MarketOverview,
         card: ValuationCard,
         content: PeriodContent<T, ValuationStage>,
+        range: ChartRange,
         values: (T) -> Pair<Int, Pair<ValuationStage, ValuationStage>>,
     ): OtherPeriodCardUiState {
         val name = UiText(if (card == ValuationCard.PRICE_POSITION) R.string.price_position_name else R.string.rate_burden_name)
@@ -441,6 +491,13 @@ class MoodUiMapper @Inject constructor() {
             stage = displayed,
             gauge = valuationGauge(overview, card, score),
             notice = valuationNotice(overview, card, score, scored, displayed),
+            miniChart = charts.valuationMini(
+                overview.rules,
+                if (card == ValuationCard.PRICE_POSITION) TrailChartMapper.Valuation.PRICE_POSITION else TrailChartMapper.Valuation.RATE_BURDEN,
+                content.length,
+                content.trail,
+                range,
+            ),
         )
     }
 

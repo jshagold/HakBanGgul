@@ -10,6 +10,7 @@ import com.hak.hakbanggul.core.ui.SourceLabels
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewState
+import com.hak.hakbanggul.feature.marketmood.domain.MoodStatus
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RefreshFailure
@@ -30,7 +31,7 @@ class MarketMoodViewModel @Inject constructor(
 ) : ViewModel() {
 
     // 한 벌의 상태, 키 쓸 수 있음 여부, 받기 상태를 합쳐 만든다. 값이 처음 오기 전에는 Undecided다.
-    // "판정이 있다"는 계산한 한 벌이 있는지(null이 아님)로 본다. 계산 중이면 계산 중 카드를 보인다.
+    // 본문은 MoodStatus.of로 정한다(상세 화면과 다른 기능이 같은 값을 본다).
     val uiState: StateFlow<MarketMoodUiState> =
         combine(
             observeOverview(),
@@ -53,12 +54,12 @@ class MarketMoodViewModel @Inject constructor(
     ): MarketMoodUiState {
         val lastFailure = refresh.lastFailure
         val overview = (value as? MarketOverviewState.Ready)?.overview
-        val body = when {
-            keys.values.any { it != ApiKeyAvailability.AVAILABLE } -> MoodBody.KeyGuide(keyGuideRows(keys))
-            value is MarketOverviewState.Calculating -> MoodBody.Calculating
-            overview != null -> MoodBody.Assessment(mapper.mainScreen(overview, refresh.pendingSeriesIds))
-            lastFailure == null || refresh.isRefreshing -> MoodBody.Loading
-            else -> MoodBody.Failed(failedMessage(lastFailure))
+        val body = when (MoodStatus.of(keys, value, refresh)) {
+            MoodStatus.KEY_GUIDE -> MoodBody.KeyGuide(keyGuideRows(keys))
+            MoodStatus.CALCULATING -> MoodBody.Calculating
+            MoodStatus.ASSESSMENT -> MoodBody.Assessment(mapper.mainScreen(requireNotNull(overview), refresh.pendingSeriesIds))
+            MoodStatus.LOADING -> MoodBody.Loading
+            MoodStatus.FAILED -> MoodBody.Failed(failedMessage(requireNotNull(lastFailure)))
         }
         // 계산 중이어도 받는 중이 아니면 누를 수 있다.
         val refreshButton = when {

@@ -97,6 +97,8 @@ private fun RegimeDetailPreview() = Preview(
         main = regimeCard(showLink = false),
         evidenceBasis = com.hak.hakbanggul.core.ui.UiText(R.string.evidence_basis, listOf(months(3))),
         groups = MoodPreviewData.groups(),
+        chart = MoodPreviewData.regimeChart(),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_regime),
         otherPeriods = broadOthers(halfPending = false),
     ),
 )
@@ -123,6 +125,8 @@ private fun RegimeDetailPendingPreview() = Preview(
             high = "-6.1%" to "0.0",
             slope = "-0.3%" to "-1.0",
         ),
+        chart = MoodPreviewData.regimeChart(),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_regime),
         otherPeriods = broadOthers(halfPending = true),
     ),
 )
@@ -148,6 +152,8 @@ private fun SectorRegimePreview() = Preview(
             high = "-32.7%" to "-1.0",
             slope = "-5.2%" to "-1.0",
         ),
+        chart = MoodPreviewData.regimeChart(),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_regime),
         otherPeriods = listOf(
             otherRegime(
                 name = sectorRegime(R.string.target_semiconductors),

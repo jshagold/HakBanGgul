@@ -67,6 +67,8 @@ private fun RateDetailPreview() = Preview(
         valuationTitle = valuationTitle,
         valuationDescription = valuationDescription,
         main = rateCard(evidence = rateEvidence(), showLink = false),
+        chart = MoodPreviewData.valuationChart(false),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_rate),
         otherPeriods = listOf(
             otherValuation(false, years(1), 92, ValuationStage.HIGH),
             otherValuation(false, years(3), 97, ValuationStage.HIGH),
@@ -86,12 +88,14 @@ private fun RateDetailRarePreview() = Preview(
             score = 67,
             notice = noticeHigh(false, 67),
             evidence = rateEvidence(
-                yearLine = UiText(R.string.rate_evidence_year_same),
+                yearLine = UiText(R.string.rate_evidence_real_yield_same, listOf("2.79%")),
                 treasury = withDate("4.92%", 11, 20),
                 policy = withDate("3.88%", 11, 20),
             ),
             showLink = false,
         ),
+        chart = MoodPreviewData.valuationChart(false),
+        otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_rate),
         otherPeriods = listOf(
             otherValuation(false, years(1), 92, ValuationStage.HIGH),
             otherValuation(false, years(3), 67, ValuationStage.HIGH, noticeHigh(false, 67)),

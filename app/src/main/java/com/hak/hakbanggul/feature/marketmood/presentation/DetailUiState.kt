@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.core.ui.UiText
+import com.hak.hakbanggul.core.ui.chart.ChartCardUiState
 
 // 용어: 상세 화면
 // 상세 화면(장세, 주가 위치, 금리 부담)과 섹터 화면의 상태. 새로 고침, 안내 띠, 받는 중은 두지 않는다.
@@ -25,9 +26,13 @@ data class RegimeDetailUiState(
     val symbol: String?,
     // 메인 카드(링크 없음)
     val main: RegimeCardUiState,
+    // 메인 카드 아래의 차트 카드(메인 콘텐츠의 지나온 흐름)
+    val chart: ChartCardUiState,
     // 근거 아래 한 줄: "최근 3개월 기준"
     val evidenceBasis: UiText,
     val groups: List<GroupUiState>,
+    // "다른 기간으로 보면" 아래의 설명(작은 차트의 뜻을 붙인 것)
+    val otherPeriodsDescription: UiText,
     val otherPeriods: List<OtherPeriodCardUiState>,
 )
 
@@ -37,8 +42,10 @@ data class PricePositionDetailUiState(
     val targetText: UiText,
     val valuationTitle: UiText,
     val valuationDescription: UiText,
-    // 메인 카드(근거 두 줄, 링크 없음)
+    // 메인 카드(근거 한 덩이 두 줄, 링크 없음)
     val main: ValuationCardUiState,
+    val chart: ChartCardUiState,
+    val otherPeriodsDescription: UiText,
     val otherPeriods: List<OtherPeriodCardUiState>,
 )
 
@@ -46,8 +53,10 @@ data class PricePositionDetailUiState(
 data class RateBurdenDetailUiState(
     val valuationTitle: UiText,
     val valuationDescription: UiText,
-    // 메인 카드(근거 세 줄, 링크 없음)
+    // 메인 카드(근거 한 줄씩 네 덩이, 링크 없음)
     val main: ValuationCardUiState,
+    val chart: ChartCardUiState,
+    val otherPeriodsDescription: UiText,
     val otherPeriods: List<OtherPeriodCardUiState>,
 )
 

@@ -113,7 +113,7 @@ class MarketMoodViewModelTest {
             clock,
             appScope,
         )
-        return MarketMoodViewModel(observeOverview, observeKeys, refresher, MoodUiMapper()).also { advanceUntilIdle() }
+        return MarketMoodViewModel(observeOverview, observeKeys, refresher, MoodUiMapper(TrailChartMapper())).also { advanceUntilIdle() }
     }
 
     private fun stored(builder: MoodTestData.Builder?) = repository.setStored(builder, null)
