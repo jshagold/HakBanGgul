@@ -8,7 +8,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
+import com.hak.hakbanggul.core.ui.chart.ChartCard
 import com.hak.hakbanggul.core.ui.asString
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
@@ -23,16 +25,27 @@ import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.valuat
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.withSymbol
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.years
 
-// 주가 위치 화면: 제목과 한 줄, 메인 카드(근거 두 줄), 다른 기간 카드, 맨 아래 안내
+// 주가 위치 화면: 제목과 한 줄, 메인 카드(근거 한 덩이), 차트 카드, 다른 기간 카드, 맨 아래 안내
+// onOpenItem이 있으면 근거를 눌러 그 항목을 연다(이동은 AppNavHost가 잇는다).
 @Composable
-fun PricePositionScreen(onBack: () -> Unit, onReturnToMain: () -> Unit, viewModel: PricePositionViewModel = hiltViewModel()) {
+fun PricePositionScreen(
+    onBack: () -> Unit,
+    onReturnToMain: () -> Unit,
+    onOpenItem: ((ItemLink) -> Unit)? = null,
+    viewModel: PricePositionViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ReturnToMainEffect(state, onReturnToMain)
-    PricePositionContent(state, onBack)
+    PricePositionContent(state, onBack, viewModel::onRangeSelected, onOpenItem)
 }
 
 @Composable
-private fun PricePositionContent(state: DetailUiState<PricePositionDetailUiState>, onBack: () -> Unit) {
+private fun PricePositionContent(
+    state: DetailUiState<PricePositionDetailUiState>,
+    onBack: () -> Unit,
+    onRangeSelected: (ChartRange) -> Unit,
+    onOpenItem: ((ItemLink) -> Unit)?,
+) {
     if (state is DetailUiState.Calculating) {
         CalculatingDetailScaffold(state, onBack)
         return
@@ -45,8 +58,9 @@ private fun PricePositionContent(state: DetailUiState<PricePositionDetailUiState
         content = content?.let { detail ->
             {
                 SectionTitle(detail.valuationTitle.asString(), detail.valuationDescription.asString())
-                ValuationCard(detail.main)
-                SectionTitle(stringResource(R.string.other_periods_title), stringResource(R.string.other_periods_description))
+                ValuationCard(detail.main, onOpenItem = onOpenItem)
+                ChartCard(detail.chart, onRangeSelected)
+                SectionTitle(stringResource(R.string.other_periods_title), detail.otherPeriodsDescription.asString())
                 OtherPeriodCards(detail.otherPeriods)
                 DataSourceFooter()
             }
@@ -56,15 +70,18 @@ private fun PricePositionContent(state: DetailUiState<PricePositionDetailUiState
 
 // 미리보기
 
+// onOpenItem을 넘기면 근거 줄에 ›가 있는 다 만든 모습이다.
 @Composable
-private fun Preview(state: PricePositionDetailUiState) {
-    HakBanGgulTheme { PricePositionContent(DetailUiState.Shown(state), onBack = {}) }
+private fun Preview(state: PricePositionDetailUiState, onOpenItem: ((ItemLink) -> Unit)? = null) {
+    HakBanGgulTheme { PricePositionContent(DetailUiState.Shown(state), onBack = {}, onRangeSelected = {}, onOpenItem = onOpenItem) }
 }
 
-@Preview(name = "주가 위치 화면 (근거와 다른 기간)", widthDp = 390, heightDp = 1180)
+// 근거 줄의 ›는 콜백을 넘긴 다 만든 모습이다(이 변경의 앱은 콜백이 없어 ›가 없다).
+@Preview(name = "주가 위치 화면 + 지나온 흐름 · 다른 기간 카드마다 작은 차트", widthDp = 390, heightDp = 1900)
 @Composable
 private fun PriceDetailPreview() = Preview(
-    PricePositionDetailUiState(
+    onOpenItem = {},
+    state = PricePositionDetailUiState(
         targetText = withSymbol(R.string.target_broad_market, "SPY"),
         valuationTitle = valuationTitle,
         valuationDescription = valuationDescription,
@@ -79,7 +96,7 @@ private fun PriceDetailPreview() = Preview(
     ),
 )
 
-@Preview(name = "주가 위치 화면 · 숫자와 단계가 다른 날, 아직 낼 수 없는 기간 (XLC)", widthDp = 390, heightDp = 1180)
+@Preview(name = "주가 위치 화면 · 숫자와 단계가 다른 날, 아직 낼 수 없는 기간 (XLC)", widthDp = 390, heightDp = 1900)
 @Composable
 private fun PriceDetailRarePreview() = Preview(
     PricePositionDetailUiState(
@@ -103,7 +120,7 @@ private fun PriceDetailRarePreview() = Preview(
     ),
 )
 
-@Preview(name = "섹터의 주가 위치 화면 · 반도체 SMH", widthDp = 390, heightDp = 1180)
+@Preview(name = "섹터의 주가 위치 화면 · 반도체 SMH", widthDp = 390, heightDp = 1900)
 @Composable
 private fun SectorPricePreview() = Preview(
     PricePositionDetailUiState(
@@ -135,5 +152,7 @@ private fun PricePositionCalculatingPreview() = HakBanGgulTheme {
             UiText(R.string.target_with_symbol, listOf(UiText(R.string.target_broad_market), "SPY")),
         ),
         onBack = {},
+        onRangeSelected = {},
+        onOpenItem = null,
     )
 }

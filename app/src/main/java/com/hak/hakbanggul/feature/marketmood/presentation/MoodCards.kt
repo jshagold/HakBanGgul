@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.AppIcons
 import com.hak.hakbanggul.core.ui.asString
+import com.hak.hakbanggul.core.ui.chart.MiniChart
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
@@ -124,9 +125,10 @@ internal fun RegimeCard(card: RegimeCardUiState, onLinkClick: () -> Unit = {}) {
     }
 }
 
-// 매매 판단 카드: 머리(이름과 그 아래 글, 점수와 단계), 눈금, 안내 줄(있을 때만), 근거 줄(있을 때만), 링크 줄(showLink일 때)
+// 매매 판단 카드: 머리(이름과 그 아래 글, 점수와 단계), 눈금, 안내 줄(있을 때만), 근거(있을 때만), 링크 줄(showLink일 때)
+// onOpenItem이 있으면 근거를 덩이마다 누를 수 있는 줄(›)로, 없으면 지금 모양(구분선 아래 줄들)으로 그린다.
 @Composable
-internal fun ValuationCard(card: ValuationCardUiState, onLinkClick: () -> Unit = {}) {
+internal fun ValuationCard(card: ValuationCardUiState, onLinkClick: () -> Unit = {}, onOpenItem: ((ItemLink) -> Unit)? = null) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
@@ -161,10 +163,54 @@ internal fun ValuationCard(card: ValuationCardUiState, onLinkClick: () -> Unit =
 
         card.notice?.let { Notice(it.asString()) }
 
-        if (card.evidence.isNotEmpty()) EvidenceLines(card.evidence.flatMap { it.lines }.map { it.asString() })
+        if (card.evidence.isNotEmpty()) {
+            if (onOpenItem != null) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    card.evidence.forEach { block -> EvidenceBlockRow(block, onOpenItem) }
+                }
+            } else {
+                EvidenceLines(card.evidence.flatMap { it.lines }.map { it.asString() })
+            }
+        }
 
         if (card.showLink) LinkRow(onLinkClick)
     }
+}
+
+// 근거 한 덩이를 누를 수 있는 줄: 위 구분선, 최소 높이 44, 위아래 여백 4, 왼쪽에 덩이의 줄들, 오른쪽에 ›(사이 8).
+// 덩이에 이동이 없으면 ›를 그리지 않고 누를 수 없다.
+@Composable
+private fun EvidenceBlockRow(block: EvidenceBlockUiState, onOpenItem: (ItemLink) -> Unit) {
+    val colors = HakBanGgulTheme.colors
+    val dimens = HakBanGgulTheme.dimens
+    val borderColor = colors.border
+    val link = block.link
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimens.evidenceRowMinHeight)
+            .drawBehind { drawRect(borderColor, size = Size(size.width, dimens.divider.toPx())) }
+            .then(if (link != null) Modifier.clickable(role = Role.Button) { onOpenItem(link) } else Modifier)
+            .padding(vertical = dimens.evidenceRowPaddingVertical),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dimens.evidenceRowGap),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            block.lines.forEach { Text(it.asString(), style = HakBanGgulTheme.typography.caption, color = colors.textMuted) }
+        }
+        if (link != null) ItemChevron()
+    }
+}
+
+// 근거 줄의 ›(18, 점선 색)
+@Composable
+private fun ItemChevron() {
+    Icon(
+        imageVector = AppIcons.Chevron,
+        contentDescription = null,
+        tint = HakBanGgulTheme.colors.chartReference,
+        modifier = Modifier.size(HakBanGgulTheme.dimens.evidenceChevron),
+    )
 }
 
 // 링크 줄: 위 구분선, 왼쪽 "근거와 다른 기간", 오른쪽 "›". 줄 전체를 누를 수 있다.
@@ -193,6 +239,7 @@ internal fun LinkRow(onClick: () -> Unit) {
 }
 
 // 다른 기간 카드: 머리(이름과 기간 글, 오른쪽 값), 그 아래는 종류마다 다르다.
+// 장세와 매매 판단 카드는 눈금과 안내 줄(있을 때) 아래에 작은 차트를 둔다. 장세 카드는 그 아래에 근거 두 줄(누를 수 없음).
 @Composable
 internal fun OtherPeriodCard(card: OtherPeriodCardUiState) {
     val colors = HakBanGgulTheme.colors
@@ -259,11 +306,13 @@ internal fun OtherPeriodCard(card: OtherPeriodCardUiState) {
             is OtherPeriodCardUiState.Regime -> {
                 StageGauge(card.gaugePosition)
                 card.pendingNotice?.let { Notice(it.asString()) }
+                MiniChart(card.miniChart)
                 EvidenceLines(card.evidence.map { it.asString() })
             }
             is OtherPeriodCardUiState.Valuation -> {
                 ValuationGauge(card.gauge)
                 card.notice?.let { Notice(it.asString()) }
+                MiniChart(card.miniChart)
             }
             is OtherPeriodCardUiState.Unavailable ->
                 Text(card.message.asString(), style = typography.captionBanner, color = colors.textMuted)
@@ -425,7 +474,7 @@ private fun SectorRow(row: SectorRowUiState, onClick: (String) -> Unit) {
 
 // 묶음 카드: 머리(이름과 덧붙이는 글, 묶음 점수)와 항목 줄들
 @Composable
-internal fun GroupCard(group: GroupUiState) {
+internal fun GroupCard(group: GroupUiState, onOpenItem: ((ItemLink) -> Unit)? = null) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
@@ -451,18 +500,20 @@ internal fun GroupCard(group: GroupUiState) {
             }
             Text(group.scoreText, style = typography.title, color = toneColor(group.scoreTone))
         }
-        group.indicators.forEach { IndicatorRow(it) }
+        group.indicators.forEach { IndicatorRow(it, onOpenItem) }
     }
 }
 
-// 항목 줄. 눌러도 아무 일도 일어나지 않는다.
+// 항목 줄. 콜백이 있고 줄에 이동이 있으면 점수 오른쪽(사이 2)에 ›를 두고 줄 전체를 누를 수 있다(높이 44 이상).
+// 그 밖에는 › 없이 눌러도 아무 일도 일어나지 않는다.
 @Composable
-private fun IndicatorRow(indicator: IndicatorUiState) {
+private fun IndicatorRow(indicator: IndicatorUiState, onOpenItem: ((ItemLink) -> Unit)?) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
     val name = indicator.name.asString()
     val suffix = indicator.suffix?.asString()
+    val link = indicator.link
     LineRow(
         start = {
             Text(
@@ -478,9 +529,21 @@ private fun IndicatorRow(indicator: IndicatorUiState) {
             )
             Text(indicator.evidence.asString(), style = typography.caption, color = colors.textMuted)
         },
-        end = { Text(indicator.scoreText, style = typography.itemScore, color = toneColor(indicator.scoreTone)) },
+        end = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dimens.indicatorChevronGap)) {
+                Text(indicator.scoreText, style = typography.itemScore, color = toneColor(indicator.scoreTone))
+                if (link != null && onOpenItem != null) ItemChevron()
+            }
+        },
         dividerBelow = false,
         gap = dimens.nameGap,
+        modifier = if (link != null && onOpenItem != null) {
+            Modifier
+                .heightIn(min = dimens.evidenceRowMinHeight)
+                .clickable(role = Role.Button) { onOpenItem(link) }
+        } else {
+            Modifier
+        },
     )
 }
 
@@ -607,12 +670,14 @@ internal fun LineRow(
     end: @Composable () -> Unit,
     dividerBelow: Boolean,
     gap: Dp,
+    modifier: Modifier = Modifier,
 ) {
     val dimens = HakBanGgulTheme.dimens
     val borderColor = HakBanGgulTheme.colors.border
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(modifier)
             .drawBehind {
                 val line = dimens.divider.toPx()
                 drawRect(borderColor, size = Size(size.width, line))

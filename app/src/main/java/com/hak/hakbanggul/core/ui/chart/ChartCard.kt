@@ -59,6 +59,17 @@ import kotlin.math.abs
 // 짚기는 이 카드 안의 상태로 두고, state.chart가 바뀌면(새 값, 범위를 바꿈) 지운다.
 @Composable
 fun ChartCard(state: ChartCardUiState, onRangeSelected: (ChartRange) -> Unit, modifier: Modifier = Modifier) {
+    ChartCardLayout(state, onRangeSelected, modifier, touchedAt = null)
+}
+
+// 미리보기용: 그 가로 자리(0~1)를 짚은 채로 그린다. 앱에서는 쓰지 않는다.
+@Composable
+internal fun TouchedChartCard(state: ChartCardUiState, touchedAt: Float, modifier: Modifier = Modifier) {
+    ChartCardLayout(state, onRangeSelected = {}, modifier = modifier, touchedAt = touchedAt)
+}
+
+@Composable
+private fun ChartCardLayout(state: ChartCardUiState, onRangeSelected: (ChartRange) -> Unit, modifier: Modifier, touchedAt: Float?) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
@@ -70,7 +81,7 @@ fun ChartCard(state: ChartCardUiState, onRangeSelected: (ChartRange) -> Unit, mo
             }
             if (state.explanations.isNotEmpty()) Explanations(state.explanations.map { it.asString() })
             RangeButtons(state.selectedRange, onRangeSelected)
-            Chart(state.chart)
+            Chart(state.chart, touchedAt)
             Legend(state.legend)
             state.noDataNote?.let { Text(it.asString(), style = typography.chartExplanation, color = colors.textMuted) }
             state.footnote?.let { Text(it.asString(), style = typography.chartFootnote, color = colors.textMuted) }
@@ -140,8 +151,9 @@ private fun RangeButtons(selected: ChartRange, onRangeSelected: (ChartRange) -> 
 }
 
 // 큰 차트. 손가락이 닿은 가로 자리(픽셀)를 기억해 가장 가까운 짚을 수 있는 날을 그린다.
+// touchedAt(0~1)은 미리보기에서 짚은 채로 그릴 때만 넘긴다.
 @Composable
-private fun Chart(chart: ChartUiState) {
+private fun Chart(chart: ChartUiState, touchedAt: Float?) {
     val dimens = HakBanGgulTheme.dimens
     val paint = rememberChartPaint()
     val measurer = rememberTextMeasurer()
@@ -179,7 +191,7 @@ private fun Chart(chart: ChartUiState) {
         drawLines(chart, plot, paint, dimens.chartLineWidth, dimens.chartLastPointRadius, dimens.chartLastPointRing)
         drawYLabels(chart, plot, paint, measurer, context, dimens)
         drawXLabels(chart, plot, paint, measurer, context, dimens.chartXLabelBaseline)
-        touchX?.let { x -> touchedPoint(chart, plot, x)?.let { drawTouch(it, plot, paint, measurer, context, dimens, tooltipRadius) } }
+        (touchX ?: touchedAt?.let { plot.xAt(it) })?.let { x -> touchedPoint(chart, plot, x)?.let { drawTouch(it, plot, paint, measurer, context, dimens, tooltipRadius) } }
     }
 }
 

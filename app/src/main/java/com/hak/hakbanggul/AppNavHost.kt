@@ -45,18 +45,24 @@ fun AppNavHost(showMarketMoodSignal: Int = 0) {
             RegimeScreen(
                 onBack = { navController.popIfTop(entry) },
                 onReturnToMain = { navController.returnToMarketMood() },
+                // 항목 상세는 다음 변경(항목 차트)이 잇는다. 그때까지 근거 줄은 ›가 없고 눌리지 않는다.
+                onOpenItem = null,
             )
         }
         composable(Routes.PRICE_POSITION, arguments = listOf(targetIdArgument())) { entry ->
             PricePositionScreen(
                 onBack = { navController.popIfTop(entry) },
                 onReturnToMain = { navController.returnToMarketMood() },
+                // 항목 상세는 다음 변경(항목 차트)이 잇는다. 그때까지 근거 줄은 ›가 없고 눌리지 않는다.
+                onOpenItem = null,
             )
         }
         composable(Routes.RATE_BURDEN) { entry ->
             RateBurdenScreen(
                 onBack = { navController.popIfTop(entry) },
                 onReturnToMain = { navController.returnToMarketMood() },
+                // 항목 상세는 다음 변경(항목 차트)이 잇는다. 그때까지 근거 줄은 ›가 없고 눌리지 않는다.
+                onOpenItem = null,
             )
         }
         composable(Routes.SECTOR, arguments = listOf(targetIdArgument())) { entry ->
