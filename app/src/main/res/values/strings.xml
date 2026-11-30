@@ -189,4 +189,14 @@
     <string name="waiting_banner_title">섹터 %1$d개는 1분쯤 뒤에 받습니다</string>
     <string name="waiting_banner_message">무료 요금제는 1분에 8종목까지 받을 수 있습니다. 그동안 받아 둔 값으로 보여 줍니다.</string>
     <string name="detail_target_symbol" translatable="false">%1$s</string>
+
+    <!-- 차트 (공용) -->
+    <string name="chart_title">지나온 흐름</string>
+    <string name="chart_no_data">값 없음</string>
+    <string name="chart_range_three_months">3개월</string>
+    <string name="chart_range_one_year">1년</string>
+    <string name="chart_range_two_years">2년</string>
+    <string name="chart_range_five_years">5년</string>
+    <string name="chart_axis_month">%1$d월</string>
+    <string name="chart_axis_year_month">%1$02d년 %2$d월</string>
 </resources>

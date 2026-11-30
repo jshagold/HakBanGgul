@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
+import com.hak.hakbanggul.core.ui.DataSourceFooter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,7 +53,7 @@ private fun SectorContent(
                 RegimeCard(sector.regime) { onOpenRegime(sector.targetId) }
                 SectionTitle(sector.valuationTitle.asString(), sector.valuationDescription.asString())
                 ValuationCard(sector.pricePosition) { onOpenPricePosition(sector.targetId) }
-                MoodFooter()
+                DataSourceFooter()
             }
         },
     )

@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
+import com.hak.hakbanggul.core.ui.DataSourceFooter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -46,7 +47,7 @@ private fun RateBurdenContent(state: DetailUiState<RateBurdenDetailUiState>, onB
                 ValuationCard(detail.main)
                 SectionTitle(stringResource(R.string.other_periods_title), stringResource(R.string.other_periods_description))
                 OtherPeriodCards(detail.otherPeriods)
-                MoodFooter()
+                DataSourceFooter()
             }
         },
     )

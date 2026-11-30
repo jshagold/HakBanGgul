@@ -20,4 +20,12 @@ data class AppShapes(
     // 눈금 막대와 눈금의 표시. Canvas에 그리므로 반지름 값으로 둔다.
     val gaugeBarRadius: Dp = 5.dp,
     val gaugeMarkerRadius: Dp = 2.dp,
+    // 차트 카드의 숫자 설명 칸(notice와 값이 같아도 따로 둔다)
+    val chartExplanation: Shape = RoundedCornerShape(10.dp),
+    // 범위 단추는 알약 모양
+    val rangeButton: Shape = RoundedCornerShape(18.dp),
+    // 말풍선, 범례의 선 표시와 띠 표시. Canvas에 그리거나 작은 칸이라 반지름 값으로 둔다.
+    val chartTooltipRadius: Dp = 8.dp,
+    val legendLineRadius: Dp = 2.dp,
+    val legendBandRadius: Dp = 3.dp,
 )

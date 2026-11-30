@@ -223,4 +223,72 @@ data class AppDimens(
     val widgetSmallValuationGap: Dp = 10.dp,
     val widgetLargeValuationGap: Dp = 4.dp,
     val widgetValuationNameGap: Dp = 3.dp,
+
+    // 차트 카드
+    val chartCardPadding: Dp = 16.dp,
+    val chartCardGap: Dp = 12.dp,
+    val chartCardTitleGap: Dp = 2.dp,
+    // 숫자 설명 칸: 안쪽 여백 위아래, 오른쪽, 왼쪽(점 자리), 줄 사이
+    val chartExplanationPaddingVertical: Dp = 10.dp,
+    val chartExplanationPaddingEnd: Dp = 12.dp,
+    val chartExplanationPaddingStart: Dp = 28.dp,
+    val chartExplanationGap: Dp = 3.dp,
+    // 범위 단추: 사이, 최소 폭, 높이, 좌우 여백, 테두리
+    val rangeButtonGap: Dp = 6.dp,
+    val rangeButtonMinWidth: Dp = 56.dp,
+    val rangeButtonHeight: Dp = 36.dp,
+    val rangeButtonPaddingHorizontal: Dp = 12.dp,
+    val rangeButtonBorder: Dp = 1.dp,
+    // 큰 차트: 높이, 그림 칸 여백, 세로 숫자와 그림 칸 사이, 날짜 바닥선(그림 칸 아래 끝에서)
+    val chartHeight: Dp = 170.dp,
+    val chartPlotStart: Dp = 34.dp,
+    val chartPlotEnd: Dp = 6.dp,
+    val chartPlotTop: Dp = 8.dp,
+    val chartPlotBottom: Dp = 20.dp,
+    val chartYLabelGap: Dp = 5.dp,
+    val chartXLabelBaseline: Dp = 15.dp,
+    // 선 굵기, 마지막 점 반지름과 테
+    val chartLineWidth: Dp = 2.dp,
+    val chartLastPointRadius: Dp = 3.5.dp,
+    val chartLastPointRing: Dp = 1.5.dp,
+    // 점선: 굵기, 점, 틈
+    val chartReferenceWidth: Dp = 1.dp,
+    val chartReferenceDash: Dp = 3.dp,
+    val chartReferenceGap: Dp = 3.dp,
+    // 짚기: 세로 선 굵기, 점 반지름과 테
+    val chartTouchLineWidth: Dp = 1.dp,
+    val chartTouchPointRadius: Dp = 5.dp,
+    val chartTouchPointRing: Dp = 2.dp,
+    // 말풍선: 세로 선에서 떨어짐, 그림 칸 위 끝에서, 안쪽 좌우, 첫 줄 바닥선, 줄 사이, 아래 여백
+    val chartTooltipOffset: Dp = 10.dp,
+    val chartTooltipTop: Dp = 2.dp,
+    val chartTooltipPaddingHorizontal: Dp = 10.dp,
+    val chartTooltipFirstBaseline: Dp = 15.dp,
+    val chartTooltipLineGap: Dp = 16.dp,
+    val chartTooltipPaddingBottom: Dp = 16.dp,
+    // 작은 차트: 높이, 그림 칸 여백, 선 굵기
+    val miniChartHeight: Dp = 64.dp,
+    val miniChartPlotStart: Dp = 4.dp,
+    val miniChartPlotEnd: Dp = 6.dp,
+    val miniChartPlotTop: Dp = 8.dp,
+    val miniChartPlotBottom: Dp = 20.dp,
+    val miniChartLineWidth: Dp = 1.5.dp,
+    // 작은 차트와 그 아래 값 없음 줄 사이(다른 기간 카드의 덩어리 사이와 같은 값)
+    val miniChartNoteGap: Dp = 10.dp,
+    // 범례: 가로 사이, 줄 사이, 표시와 글 사이, 선 표시, 띠 표시, 점선 표시
+    val legendGapHorizontal: Dp = 14.dp,
+    val legendGapVertical: Dp = 6.dp,
+    val legendMarkerGap: Dp = 5.dp,
+    val legendLineWidth: Dp = 16.dp,
+    val legendLineHeight: Dp = 3.dp,
+    val legendBand: Dp = 12.dp,
+    val legendReferenceWidth: Dp = 16.dp,
+    val legendReferenceStroke: Dp = 2.dp,
+    // 근거 줄(누를 수 있는 줄): 최소 높이, 위아래 여백, 글과 › 사이, ›
+    val evidenceRowMinHeight: Dp = 44.dp,
+    val evidenceRowPaddingVertical: Dp = 4.dp,
+    val evidenceRowGap: Dp = 8.dp,
+    val evidenceChevron: Dp = 18.dp,
+    // 항목 줄의 점수와 › 사이
+    val indicatorChevronGap: Dp = 2.dp,
 )

@@ -84,4 +84,44 @@ data class AppColors(
     // 홈 화면 위젯. 값이 gaugeNeutral과 같아도 쓰는 곳이 달라 따로 둔다.
     // 비활성 새로 고침 아이콘
     val widgetRefreshDisabled: Color = Color(0xFFB7BEC8),
+
+    // 차트(지나온 흐름의 차트 카드와 작은 차트). 값이 위의 색과 같아도 쓰는 곳이 달라 따로 둔다.
+    // 그림 칸 바탕, 값 없음 칸
+    val chartPlot: Color = Color(0xFFFAFBFC),
+    val chartNoData: Color = Color(0xFFEDEFF2),
+    // 띠: 시안이 투명도 0.28로 그린 것을 그림 칸 바탕 위에 섞은 색
+    val chartBandBull: Color = Color(0xFFF1C2C0),
+    val chartBandNeutral: Color = Color(0xFFE7EAED),
+    val chartBandWeak: Color = Color(0xFFDBE7F9),
+    val chartBandBear: Color = Color(0xFFBCC9E4),
+    val chartBandLow: Color = Color(0xFFCFE8E4),
+    val chartBandMiddle: Color = Color(0xFFE7EAED),
+    val chartBandHigh: Color = Color(0xFFF5E2C6),
+    // 범례의 띠 표시: 시안이 투명도 0.55로 그린 것을 카드 바탕 위에 섞은 색
+    val chartLegendBull: Color = Color(0xFFEA8D87),
+    val chartLegendNeutral: Color = Color(0xFFD7DBE1),
+    val chartLegendWeak: Color = Color(0xFFBFD6F7),
+    val chartLegendBear: Color = Color(0xFF839BCF),
+    val chartLegendLow: Color = Color(0xFFA7D8CF),
+    val chartLegendMiddle: Color = Color(0xFFD7DBE1),
+    val chartLegendHigh: Color = Color(0xFFF3CC93),
+    // 선, 짚기의 세로 선, 마지막 점, 말풍선 바탕
+    val chartLine: Color = Color(0xFF1B1F24),
+    // 점선과 근거 줄의 ›
+    val chartReference: Color = Color(0xFF8A93A0),
+    // 말풍선의 날짜와 글, 점의 흰 테
+    val chartTooltipDate: Color = Color(0xFFC9CED6),
+    val chartTooltipText: Color = Color(0xFFFFFFFF),
+    val chartPointRing: Color = Color(0xFFFFFFFF),
+    // 숫자 설명 칸의 바탕과 글
+    val chartExplanationBackground: Color = Color(0xFFF4F5F7),
+    val chartExplanationText: Color = Color(0xFF1B1F24),
+    // 범위 단추: 고른 것의 바탕·테두리와 글, 나머지의 바탕, 테두리, 글
+    val rangeSelectedBackground: Color = Color(0xFF1B1F24),
+    val rangeSelectedText: Color = Color(0xFFFFFFFF),
+    val rangeBackground: Color = Color(0xFFFFFFFF),
+    val rangeBorder: Color = Color(0xFFC9CED6),
+    val rangeText: Color = Color(0xFF1B1F24),
+    // 차트의 세로 숫자, 날짜, 범례 글
+    val chartLabel: Color = Color(0xFF4A5360),
 )

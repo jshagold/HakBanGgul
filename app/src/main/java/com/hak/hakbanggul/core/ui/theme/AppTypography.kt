@@ -83,6 +83,17 @@ data class AppTypography(
     // 두 위젯의 매매 판단 줄: 이름 쪽, 단계 쪽. 시안의 줄 높이(작은 위젯 1.3, 큰 위젯 1.35)는 Glance에서 정할 수 없어 두지 않는다.
     val widgetValuationName: TextStyle = style(12, FontWeight.Normal),
     val widgetValuationStage: TextStyle = style(12, FontWeight.Bold),
+    // 차트: 세로 숫자와 날짜, 값 없음·범례·작은 차트 아래 줄, 띠 안내, 말풍선의 날짜와 글
+    val chartAxis: TextStyle = style(10, FontWeight.Normal),
+    val chartSmall: TextStyle = style(11, FontWeight.Normal),
+    val chartFootnote: TextStyle = style(11, FontWeight.Normal, lineHeight = 1.5.em),
+    val chartTooltipDate: TextStyle = style(11, FontWeight.Normal),
+    val chartTooltipText: TextStyle = style(13, FontWeight.Bold),
+    // 차트 카드의 숫자 설명, 값 없음 까닭 줄
+    val chartExplanation: TextStyle = style(12, FontWeight.Normal, lineHeight = 1.5.em),
+    // 범위 단추: 고른 것, 나머지
+    val rangeSelected: TextStyle = style(13, FontWeight.Bold),
+    val range: TextStyle = style(13, FontWeight.Medium),
 )
 
 private fun style(

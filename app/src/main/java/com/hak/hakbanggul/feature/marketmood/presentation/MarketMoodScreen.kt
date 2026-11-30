@@ -1,5 +1,12 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
+import com.hak.hakbanggul.core.ui.AppCard
+import com.hak.hakbanggul.core.ui.appCardBackground
+import com.hak.hakbanggul.core.ui.AppDivider
+import com.hak.hakbanggul.core.ui.IconButtonBox
+import com.hak.hakbanggul.core.ui.DataSourceFooter
+import com.hak.hakbanggul.core.ui.CalculatingCard
+import com.hak.hakbanggul.core.ui.Spinner
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -172,7 +179,7 @@ private fun TopBar(refreshButton: RefreshButtonState, onRefreshClick: () -> Unit
             RefreshButton(refreshButton, onRefreshClick)
             MenuButton(onOpenSettings)
         }
-        MoodDivider()
+        AppDivider()
     }
 }
 
@@ -298,7 +305,7 @@ private fun AssessmentBody(
     ValuationCard(mood.rateBurden, onOpenRateBurden)
     SectionTitle(stringResource(R.string.sectors_title), stringResource(R.string.sectors_description))
     SectorListCard(mood.sectorHeader, mood.sectors, onOpenSector)
-    MoodFooter()
+    DataSourceFooter()
 }
 
 // 키 안내, 받는 중, 받지 못함
@@ -308,7 +315,7 @@ private fun KeyGuideCard(rows: List<KeyGuideRow>, onOpenSettings: () -> Unit) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    MoodCard(padding = PaddingValues(dimens.cardPadding), gap = dimens.guideGap) {
+    AppCard(padding = PaddingValues(dimens.cardPadding), gap = dimens.guideGap) {
         Column(verticalArrangement = Arrangement.spacedBy(dimens.guideTitleGap)) {
             Text(stringResource(R.string.key_guide_title), style = typography.title, color = colors.text)
             Text(stringResource(R.string.key_guide_description), style = typography.smallLoose, color = colors.textMuted)
@@ -334,7 +341,7 @@ private fun KeyGuideCard(rows: List<KeyGuideRow>, onOpenSettings: () -> Unit) {
 private fun LoadingCard() {
     val dimens = HakBanGgulTheme.dimens
     Row(
-        modifier = Modifier.fillMaxWidth().cardBackground().padding(dimens.cardPadding),
+        modifier = Modifier.fillMaxWidth().appCardBackground().padding(dimens.cardPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dimens.progressTextGap),
     ) {
@@ -350,7 +357,7 @@ private fun FailedCard(message: UiText, onRetryClick: () -> Unit) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    MoodCard(padding = PaddingValues(dimens.cardPadding), gap = dimens.guideGap) {
+    AppCard(padding = PaddingValues(dimens.cardPadding), gap = dimens.guideGap) {
         Column(verticalArrangement = Arrangement.spacedBy(dimens.guideTitleGap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dimens.iconTextGap)) {
                 Icon(

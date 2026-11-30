@@ -1,5 +1,9 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
+import com.hak.hakbanggul.core.ui.AppCard
+import com.hak.hakbanggul.core.ui.appCardBackground
+import com.hak.hakbanggul.core.ui.AppDivider
+import com.hak.hakbanggul.core.ui.Spinner
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,9 +57,6 @@ import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 // 화면 다섯(첫 화면, 장세, 주가 위치, 금리 부담, 섹터)이 함께 그리는 카드와 조각.
 // 받은 상태를 그리기만 하고 글을 고르거나 숫자를 바꾸지 않는다.
 
-// FRED API 약관이 앱에 두라고 요구하는 약관 링크
-private const val FRED_TERMS_URL = "https://fred.stlouisfed.org/docs/api/terms_of_use.html"
-
 // 장세 눈금에서 칸 하나의 폭(네 칸이 같다)
 private const val STAGE_SEGMENT = 0.25f
 
@@ -65,7 +66,7 @@ internal fun RegimeCard(card: RegimeCardUiState, onLinkClick: () -> Unit = {}) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    MoodCard(
+    AppCard(
         padding = PaddingValues(
             start = dimens.cardPadding,
             end = dimens.cardPadding,
@@ -95,7 +96,7 @@ internal fun RegimeCard(card: RegimeCardUiState, onLinkClick: () -> Unit = {}) {
             Text(card.stageName.asString(), style = typography.stageName, color = stageColor(card.stage))
         }
 
-        MoodDivider()
+        AppDivider()
 
         // 종합 점수: 점수는 점수 색과 굵은 글자, 단계 이름은 단계의 색이 아닌 굵은 글자
         val bold = SpanStyle(fontWeight = typography.bodyBold.fontWeight)
@@ -129,7 +130,7 @@ internal fun ValuationCard(card: ValuationCardUiState, onLinkClick: () -> Unit =
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    MoodCard(
+    AppCard(
         padding = PaddingValues(
             start = dimens.valuationCardPadding,
             end = dimens.valuationCardPadding,
@@ -197,7 +198,7 @@ internal fun OtherPeriodCard(card: OtherPeriodCardUiState) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    MoodCard(
+    AppCard(
         padding = PaddingValues(horizontal = dimens.otherCardPaddingHorizontal, vertical = dimens.otherCardPaddingVertical),
         gap = dimens.otherCardGap,
     ) {
@@ -304,7 +305,7 @@ internal fun SectorListCard(header: SectorHeaderUiState, rows: List<SectorRowUiS
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .cardBackground()
+            .appCardBackground()
             .padding(
                 start = dimens.sectorCardPaddingHorizontal,
                 end = dimens.sectorCardPaddingHorizontal,
@@ -431,7 +432,7 @@ internal fun GroupCard(group: GroupUiState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .cardBackground()
+            .appCardBackground()
             .padding(
                 start = dimens.groupCardPadding,
                 end = dimens.groupCardPadding,
@@ -599,64 +600,6 @@ private fun Gauge(position: Float, segments: List<Pair<Float, Color>>, labels: L
     }
 }
 
-// 맨 아래 안내: 참고 안내, 데이터 출처, FRED 고지, FRED 약관 링크
-@Composable
-internal fun MoodFooter() {
-    val colors = HakBanGgulTheme.colors
-    val dimens = HakBanGgulTheme.dimens
-    val typography = HakBanGgulTheme.typography
-    val uriHandler = LocalUriHandler.current
-    Column(
-        modifier = Modifier.padding(
-            start = dimens.footerPaddingHorizontal,
-            end = dimens.footerPaddingHorizontal,
-            top = dimens.footerPaddingTop,
-        ),
-        verticalArrangement = Arrangement.spacedBy(dimens.footerGap),
-    ) {
-        Text(stringResource(R.string.mood_disclaimer), style = typography.footer, color = colors.textMuted)
-        Text(stringResource(R.string.mood_data_sources), style = typography.footer, color = colors.textMuted)
-        Text(stringResource(R.string.fred_notice), style = typography.footer, color = colors.textMuted)
-        Text(
-            text = stringResource(R.string.fred_terms_link),
-            style = typography.footerLink,
-            color = colors.accent,
-            modifier = Modifier
-                .clickable(role = Role.Button) { uriHandler.openUri(FRED_TERMS_URL) }
-                .padding(vertical = dimens.footerLinkPaddingVertical),
-        )
-    }
-}
-
-// 카드 바탕(흰 바탕, 테두리, 둥근 모서리)과 안쪽 여백, 덩어리 사이
-@Composable
-internal fun MoodCard(padding: PaddingValues, gap: Dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().cardBackground().padding(padding),
-        verticalArrangement = Arrangement.spacedBy(gap),
-        content = content,
-    )
-}
-
-@Composable
-internal fun Modifier.cardBackground(): Modifier {
-    val colors = HakBanGgulTheme.colors
-    val shape = HakBanGgulTheme.shapes.card
-    return this
-        .background(colors.card, shape)
-        .border(HakBanGgulTheme.dimens.cardBorder, colors.border, shape)
-}
-
-@Composable
-internal fun MoodDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(HakBanGgulTheme.dimens.divider)
-            .background(HakBanGgulTheme.colors.border),
-    )
-}
-
 // 위에 구분선이 있는 줄. 왼쪽에 이름과 그 아래 글, 오른쪽에 값
 @Composable
 internal fun LineRow(
@@ -682,57 +625,6 @@ internal fun LineRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap), content = start)
         end()
     }
-}
-
-// 누르는 영역 44, 둥근 물결이 퍼지는 아이콘 버튼
-@Composable
-internal fun IconButtonBox(onClick: () -> Unit, enabled: Boolean, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(HakBanGgulTheme.dimens.iconButton)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
-
-// 계산 중 카드: 받는 중 카드와 같은 모양(바탕, 테두리, 모서리, 안쪽 여백, 진행 표시)에 글 두 줄.
-// 첫 화면과 상세 화면이 함께 그린다.
-@Composable
-internal fun CalculatingCard() {
-    val colors = HakBanGgulTheme.colors
-    val dimens = HakBanGgulTheme.dimens
-    val typography = HakBanGgulTheme.typography
-    Row(
-        modifier = Modifier.fillMaxWidth().cardBackground().padding(dimens.cardPadding),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dimens.progressTextGap),
-    ) {
-        Box(modifier = Modifier.size(dimens.progressCardSlot), contentAlignment = Alignment.Center) {
-            Spinner(dimens.progressCard, dimens.progressCardStroke)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(dimens.nameGap)) {
-            Text(stringResource(R.string.mood_calculating_title), style = typography.title, color = colors.text)
-            Text(stringResource(R.string.mood_calculating_message), style = typography.captionBanner, color = colors.textMuted)
-        }
-    }
-}
-
-// 돌아가는 진행 표시. 바탕 고리는 테두리 색, 도는 부분은 강조 색이다.
-// size는 선 굵기까지 넣은 고리의 바깥 지름이다(CircularProgressIndicator는 크기 안에 선을 그린다).
-@Composable
-internal fun Spinner(size: Dp, strokeWidth: Dp) {
-    val colors = HakBanGgulTheme.colors
-    CircularProgressIndicator(
-        modifier = Modifier.size(size),
-        color = colors.accent,
-        trackColor = colors.border,
-        strokeWidth = strokeWidth,
-        strokeCap = StrokeCap.Round,
-        gapSize = 0.dp,
-    )
 }
 
 @Composable
