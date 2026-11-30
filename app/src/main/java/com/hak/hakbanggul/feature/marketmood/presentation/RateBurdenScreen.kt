@@ -90,9 +90,9 @@ private fun RateDetailPreview() = Preview(
         chart = MoodPreviewData.valuationChart(false),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_rate),
         otherPeriods = listOf(
-            otherValuation(false, years(1), 92, ValuationStage.HIGH),
-            otherValuation(false, years(3), 97, ValuationStage.HIGH),
-            otherValuation(false, years(5), 98, ValuationStage.HIGH),
+            otherValuation(false, MoodPreviewData.yearsLength(1), 92, ValuationStage.HIGH),
+            otherValuation(false, MoodPreviewData.yearsLength(3), 97, ValuationStage.HIGH),
+            otherValuation(false, MoodPreviewData.yearsLength(5), 98, ValuationStage.HIGH),
         ),
     ),
 )
@@ -109,9 +109,9 @@ private fun RateDetailFiveYearsPreview() = Preview(
         chart = MoodPreviewData.valuationChart(false, ChartRange.FIVE_YEARS, LocalDate.of(2022, 12, 1)),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_rate),
         otherPeriods = listOf(
-            otherValuation(false, years(1), 92, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, ChartRange.FIVE_YEARS, LocalDate.of(2021, 12, 1), PeriodLength(1, PeriodUnit.YEARS))),
-            otherValuation(false, years(3), 97, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, ChartRange.FIVE_YEARS, LocalDate.of(2023, 12, 1), PeriodLength(3, PeriodUnit.YEARS))),
-            otherValuation(false, years(5), 98, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, ChartRange.FIVE_YEARS, LocalDate.of(2025, 12, 1), PeriodLength(5, PeriodUnit.YEARS))),
+            otherValuation(false, MoodPreviewData.yearsLength(1), 92, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, PeriodLength(1, PeriodUnit.YEARS), LocalDate.of(2021, 12, 1))),
+            otherValuation(false, MoodPreviewData.yearsLength(3), 97, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, PeriodLength(3, PeriodUnit.YEARS), LocalDate.of(2023, 12, 1))),
+            otherValuation(false, MoodPreviewData.yearsLength(5), 98, ValuationStage.HIGH, miniChart = MoodPreviewData.valuationMini(false, PeriodLength(5, PeriodUnit.YEARS), LocalDate.of(2025, 12, 1))),
         ),
     ),
 )
@@ -136,8 +136,8 @@ private fun RateDetailRarePreview() = Preview(
         chart = MoodPreviewData.valuationChart(false),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_rate),
         otherPeriods = listOf(
-            otherValuation(false, years(1), 92, ValuationStage.HIGH),
-            otherValuation(false, years(3), 67, ValuationStage.HIGH, noticeHigh(false, 67)),
+            otherValuation(false, MoodPreviewData.yearsLength(1), 92, ValuationStage.HIGH),
+            otherValuation(false, MoodPreviewData.yearsLength(3), 67, ValuationStage.HIGH, noticeHigh(false, 67)),
             unavailableValuation(false, years(5)),
         ),
     ),

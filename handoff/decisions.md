@@ -27,6 +27,10 @@
 단위 4. 짚은 모습의 미리보기는 `core/ui/chart`에 미리보기에서만 쓰는 `internal fun TouchedChartCard(state, touchedAt, modifier)`를 두어, 그 가로 자리(0~1)를 짚은 채로 그린다. 밖에 내놓는 `ChartCard(state, onRangeSelected, modifier)`는 지시대로 그대로다. 장세 화면의 항목 줄은 콜백과 이동이 있을 때만 누르는 높이를 44 이상으로 하고 점수 오른쪽에 ›를 둔다(줄 높이는 지금 모양에서도 44를 넘는다). 매매 판단 카드의 근거 덩이는 콜백이 있을 때 덩이마다 한 줄로 그리고, 덩이에 이동이 없으면 그 줄만 ›와 누르기를 뺀다. 미리보기의 차트는 MoodPreviewData의 물결 모양 가짜 흐름으로 만들고, 금리 부담 5년 미리보기는 흐름의 첫 날을 늦춰 큰 차트와 3년·5년 작은 차트의 앞이 값 없음이 되게 했다.
 이유: 개요의 "코드는 다 만든 모습(줄마다 ItemLink, 콜백이 있으면 ›와 누르기)으로 만든다"와 미리보기 지시를 지키면서 공용 차트 카드의 밖에 내놓는 모양을 바꾸지 않기 위해서다.
 
+### D-09 (전달 2) 작은 차트를 카드의 기간으로 만들 때의 코드 나눔
+단위 2와 단위 3에서 정했다. `ChartRange.startOf(end)`는 `ChartBuilder.startOf(months, end)`를 부르게 했다. 두 곳에 같은 날짜 규칙이 따로 있으면 차트 카드와 작은 차트의 구간 시작이 어긋날 수 있다. TrailChartMapper 안의 장세·매매 판단 차트를 만드는 함수와 값 없음 날짜를 따지는 함수도 범위 대신 달 수를 받게 했다. 차트 카드는 `range.months`, 작은 차트는 `length.months`를 넘기므로, 두 차트가 다른 길은 넘기는 달 수뿐이다. MoodUiMapper의 다른 기간 카드를 만드는 함수(otherRegimeCards, otherValuationCard)는 고른 범위를 받지 않게 했다. 작은 차트가 범위와 상관없다는 것이 함수의 모양에 드러나고, 범위를 잘못 넘길 길이 없다.
+단위 4에서 정했다. 미리보기의 다른 기간 카드 도우미(MoodPreviewData의 `otherRegime`, `otherValuation`)는 기간을 문구(UiText)가 아니라 `PeriodLength`로 받게 했다. 기간 문구와 작은 차트를 그 기간 하나에서 함께 만들므로, 카드의 기간과 작은 차트의 구간이 미리보기에서도 어긋나지 않는다(R-123, P-74). 작은 차트를 만드는 `MoodPreviewData.regimeMini`, `valuationMini`도 범위 대신 그 카드의 기간을 받는다.
+
 ## BACKLOG
 없음
 

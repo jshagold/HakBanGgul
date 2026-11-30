@@ -79,9 +79,10 @@ private fun Preview(state: RegimeDetailUiState, onOpenItem: ((ItemLink) -> Unit)
     HakBanGgulTheme { RegimeContent(DetailUiState.Shown(state), onBack = {}, onRangeSelected = {}, onOpenItem = onOpenItem) }
 }
 
-private fun broadOthers(halfPending: Boolean, range: ChartRange = ChartRange.THREE_MONTHS) = listOf(
+// 작은 차트는 범위와 상관없이 그 카드의 기간(6개월, 1년)으로 만든다.
+private fun broadOthers(halfPending: Boolean) = listOf(
     otherRegime(
-        period = months(6),
+        length = MoodPreviewData.monthsLength(6),
         stage = MarketStage.NEUTRAL,
         score = if (halfPending) "+0.55" else "+0.15",
         tone = ScoreTone.POSITIVE,
@@ -92,10 +93,9 @@ private fun broadOthers(halfPending: Boolean, range: ChartRange = ChartRange.THR
         drop = "-7.7%",
         slope = "+0.7%",
         pending = if (halfPending) pending(MarketStage.BULL, MarketStage.NEUTRAL, 2) else null,
-        miniChart = MoodPreviewData.regimeMini(range),
     ),
     otherRegime(
-        period = years(1),
+        length = MoodPreviewData.yearsLength(1),
         stage = MarketStage.BULL,
         score = "+0.62",
         tone = ScoreTone.POSITIVE,
@@ -105,7 +105,6 @@ private fun broadOthers(halfPending: Boolean, range: ChartRange = ChartRange.THR
         average = "-1.9%",
         drop = "-7.7%",
         slope = "+4.6%",
-        miniChart = MoodPreviewData.regimeMini(range),
     ),
 )
 
@@ -117,7 +116,7 @@ private fun broadRegimeDetail(range: ChartRange) = RegimeDetailUiState(
     evidenceBasis = UiText(R.string.evidence_basis, listOf(months(3))),
     groups = MoodPreviewData.groups(),
     otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_regime),
-    otherPeriods = broadOthers(halfPending = false, range = range),
+    otherPeriods = broadOthers(halfPending = false),
 )
 
 // 근거 줄의 ›는 콜백을 넘긴 다 만든 모습이다(이 변경의 앱은 콜백이 없어 ›가 없다).
@@ -189,7 +188,7 @@ private fun SectorRegimePreview() = Preview(
         otherPeriods = listOf(
             otherRegime(
                 name = sectorRegime(R.string.target_semiconductors),
-                period = months(6),
+                length = MoodPreviewData.monthsLength(6),
                 stage = MarketStage.BEAR,
                 score = "-0.55",
                 tone = ScoreTone.NEGATIVE,
@@ -202,7 +201,7 @@ private fun SectorRegimePreview() = Preview(
             ),
             otherRegime(
                 name = sectorRegime(R.string.target_semiconductors),
-                period = years(1),
+                length = MoodPreviewData.yearsLength(1),
                 stage = MarketStage.WEAK,
                 score = "-0.08",
                 tone = ScoreTone.NEGATIVE,

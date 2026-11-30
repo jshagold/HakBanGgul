@@ -89,9 +89,9 @@ private fun PriceDetailPreview() = Preview(
         chart = MoodPreviewData.valuationChart(true),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
-            otherValuation(true, years(1), 8, ValuationStage.LOW),
-            otherValuation(true, years(3), 16, ValuationStage.LOW),
-            otherValuation(true, years(5), 35, ValuationStage.MIDDLE),
+            otherValuation(true, MoodPreviewData.yearsLength(1), 8, ValuationStage.LOW),
+            otherValuation(true, MoodPreviewData.yearsLength(3), 16, ValuationStage.LOW),
+            otherValuation(true, MoodPreviewData.yearsLength(5), 35, ValuationStage.MIDDLE),
         ),
     ),
 )
@@ -113,8 +113,8 @@ private fun PriceDetailRarePreview() = Preview(
         chart = MoodPreviewData.valuationChart(true),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
-            otherValuation(true, years(1), 41, ValuationStage.MIDDLE),
-            otherValuation(true, years(3), 67, ValuationStage.HIGH, noticeHigh(true, 67)),
+            otherValuation(true, MoodPreviewData.yearsLength(1), 41, ValuationStage.MIDDLE),
+            otherValuation(true, MoodPreviewData.yearsLength(3), 67, ValuationStage.HIGH, noticeHigh(true, 67)),
             unavailableValuation(true, years(5)),
         ),
     ),
@@ -136,9 +136,9 @@ private fun SectorPricePreview() = Preview(
         chart = MoodPreviewData.valuationChart(true),
         otherPeriodsDescription = MoodPreviewData.otherPeriodsDescription(R.string.other_periods_chart_price),
         otherPeriods = listOf(
-            otherValuation(true, years(1), 2, ValuationStage.LOW),
-            otherValuation(true, years(3), 14, ValuationStage.LOW),
-            otherValuation(true, years(5), 28, ValuationStage.LOW),
+            otherValuation(true, MoodPreviewData.yearsLength(1), 2, ValuationStage.LOW),
+            otherValuation(true, MoodPreviewData.yearsLength(3), 14, ValuationStage.LOW),
+            otherValuation(true, MoodPreviewData.yearsLength(5), 28, ValuationStage.LOW),
         ),
     ),
 )

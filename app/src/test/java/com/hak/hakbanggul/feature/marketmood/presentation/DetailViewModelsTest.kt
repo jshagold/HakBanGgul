@@ -12,8 +12,6 @@ import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.core.ui.chart.ChartCardUiState
-import com.hak.hakbanggul.core.ui.chart.ChartUiState
-import com.hak.hakbanggul.core.ui.chart.MiniChartUiState
 import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
 import kotlinx.coroutines.CompletableDeferred
 import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
@@ -327,27 +325,21 @@ class DetailViewModelsTest {
 
     // R-126, R-127, R-131, R-137 고른 범위 (버전업-005)
 
-    // 작은 차트를 빈 것으로 바꾼 카드(작은 차트 말고는 범위와 상관없는지 견줄 때 쓴다)
-    private val blankMini = MiniChartUiState(ChartUiState(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null), null)
-
-    private fun OtherPeriodCardUiState.withoutMini(): OtherPeriodCardUiState = when (this) {
-        is OtherPeriodCardUiState.Regime -> copy(miniChart = blankMini)
-        is OtherPeriodCardUiState.Valuation -> copy(miniChart = blankMini)
-        is OtherPeriodCardUiState.Unavailable -> this
-    }
-
     private fun RegimeDetailUiState.miniLabels() = otherPeriods.map { (it as OtherPeriodCardUiState.Regime).miniChart.chart.xLabels.first().text }
 
     @Test
-    fun `R-126 장세 화면은 3개월로 열리고 작은 차트도 3개월`() = runTest {
+    fun `R-126 장세 화면은 3개월로 열리고 작은 차트는 그 카드의 기간`() = runTest {
         setUp()
         val state = regimeVm().uiState.shown()
         assertEquals(ChartRange.THREE_MONTHS, state.chart.selectedRange)
-        assertEquals(List(2) { UiText(R.string.chart_axis_month, listOf(9)) }, state.miniLabels())
+        assertEquals(
+            listOf(UiText(R.string.chart_axis_year_month, listOf(26, 6)), UiText(R.string.chart_axis_year_month, listOf(25, 12))),
+            state.miniLabels(),
+        )
     }
 
     @Test
-    fun `R-126 1년을 고르면 차트 카드와 작은 차트만 1년으로 바뀐다`() = runTest {
+    fun `R-126 1년을 고르면 차트 카드만 1년으로 바뀐다`() = runTest {
         setUp()
         val vm = regimeVm()
         val before = vm.uiState.shown()
@@ -357,10 +349,12 @@ class DetailViewModelsTest {
 
         val after = vm.uiState.shown()
         assertEquals(ChartRange.ONE_YEAR, after.chart.selectedRange)
-        assertEquals(List(2) { UiText(R.string.chart_axis_year_month, listOf(25, 12)) }, after.miniLabels())
+        assertNotEquals(before.chart.chart.xLabels, after.chart.chart.xLabels)
+        assertEquals(UiText(R.string.chart_axis_year_month, listOf(26, 6)), after.miniLabels().first())
         assertEquals(before.main, after.main)
         assertEquals(before.groups, after.groups)
-        assertEquals(before.otherPeriods.map { it.withoutMini() }, after.otherPeriods.map { it.withoutMini() })
+        // 다른 기간 카드는 작은 차트까지 모두 바뀌기 전과 같다
+        assertEquals(before.otherPeriods, after.otherPeriods)
     }
 
     @Test
@@ -399,12 +393,18 @@ class DetailViewModelsTest {
         assertEquals(ChartRange.TWO_YEARS, price.uiState.shown().chart.selectedRange)
         assertEquals(ChartRange.TWO_YEARS, rate.uiState.shown().chart.selectedRange)
 
+        val priceBefore = price.uiState.shown().otherPeriods
+        val rateBefore = rate.uiState.shown().otherPeriods
+
         price.onRangeSelected(ChartRange.FIVE_YEARS)
         rate.onRangeSelected(ChartRange.FIVE_YEARS)
         runCurrent()
 
         assertEquals(ChartRange.FIVE_YEARS, price.uiState.shown().chart.selectedRange)
         assertEquals(ChartRange.FIVE_YEARS, rate.uiState.shown().chart.selectedRange)
+        // 다른 기간 카드의 작은 차트는 바뀌기 전과 같다
+        assertEquals(priceBefore, price.uiState.shown().otherPeriods)
+        assertEquals(rateBefore, rate.uiState.shown().otherPeriods)
     }
 
     @Test

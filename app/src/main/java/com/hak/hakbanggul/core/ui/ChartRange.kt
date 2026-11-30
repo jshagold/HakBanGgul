@@ -2,6 +2,7 @@ package com.hak.hakbanggul.core.ui
 
 import androidx.annotation.StringRes
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.ui.chart.ChartBuilder
 import java.time.LocalDate
 
 // 용어: 범위
@@ -14,5 +15,5 @@ enum class ChartRange(val months: Int, @param:StringRes val labelRes: Int) {
     ;
 
     // 마지막 날에서 달력으로 months달 앞의 날(말일은 java.time 규칙대로)
-    fun startOf(end: LocalDate): LocalDate = end.minusMonths(months.toLong())
+    fun startOf(end: LocalDate): LocalDate = ChartBuilder.startOf(months, end)
 }

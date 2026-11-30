@@ -8,12 +8,14 @@
 | 전달 | 날짜 | 이유 |
 |---|---|---|
 | 1 | 2026-11-30 | 최초 전달 |
+| 2 | 2026-11-30 | D-08 (BUG, SPEC-ISSUE로 전환): 다른 기간 카드의 작은 차트가 고른 범위로 그려짐(수동 확인 R-123 실패) → 작은 차트는 그 카드의 기간만큼 그리게 Specify·Plan을 같은 버전 안에서 고침 (Specify R-123·R-126·R-133~R-135·Q-58, Plan P-74·Q-39) |
 
 ## 1. 개요
 시장 분위기는 여러 항목으로 지금 장세를 판정하고, 지금 장이 평소와 비교해 어디쯤인지(매매 판단: 주가 위치, 금리 부담)를 근거와 함께 보여 주는 첫 화면과 그 아래 화면들이다. 쓰는 사람은 매일·매달 앱을 여는 장기 투자자다. 판정은 신호가 아니라 지금의 상태다.
-이번에 할 일은 판정이 지금 어디인지에 더해 어떻게 와 있는지를 보이는 것이다. (1) 장세·주가 위치·금리 부담 화면(섹터의 장세·주가 위치 화면 포함)의 메인 카드 아래에 판정이 지나온 흐름 차트 카드를, 다른 기간 카드마다 작은 차트를 둔다. 범위(3개월·1년·2년·5년)를 단추로 고르고, 큰 차트를 짚으면 그날의 값을 보인다. (2) 근거 줄을 누를 수 있게 만든다(항목 상세는 다음 변경인 항목 차트 신규 개발이 만든다). (3) 금리 부담 근거를 항목마다 한 줄씩 네 줄로 나눈다. (4) FRED 다섯 시리즈를 6년 받는다. (5) 다음 변경의 항목 차트가 쓸 것(받아 둔 값과 날짜들, 첫 화면의 본문, 공용 화면 부품과 차트 카드)을 내준다.
+이번에 할 일은 판정이 지금 어디인지에 더해 어떻게 와 있는지를 보이는 것이다. (1) 장세·주가 위치·금리 부담 화면(섹터의 장세·주가 위치 화면 포함)의 메인 카드 아래에 판정이 지나온 흐름 차트 카드를, 다른 기간 카드마다 작은 차트를 둔다. 범위(3개월·1년·2년·5년)를 단추로 고르고(범위 단추는 차트 카드만 바꾼다), 큰 차트를 짚으면 그날의 값을 보인다. 다른 기간 카드의 작은 차트는 범위와 상관없이 그 카드의 기간만큼 그린다(장세 6개월·1년, 주가 위치·금리 부담 1년·3년·5년). (2) 근거 줄을 누를 수 있게 만든다(항목 상세는 다음 변경인 항목 차트 신규 개발이 만든다). (3) 금리 부담 근거를 항목마다 한 줄씩 네 줄로 나눈다. (4) FRED 다섯 시리즈를 6년 받는다. (5) 다음 변경의 항목 차트가 쓸 것(받아 둔 값과 날짜들, 첫 화면의 본문, 공용 화면 부품과 차트 카드)을 내준다.
 지나온 흐름은 계산기가 표시 단계를 따지려고 이미 날마다 내는 점수와 단계를 모아 싣는 것이라 계산이 늘지 않는다. 차트는 라이브러리 없이 Compose Canvas로 `core/ui/chart`에 그린다(항목 차트가 같은 차트 카드를 쓰고, 기능끼리 화면 코드를 가져올 수 없어서).
 바꾸지 않는 것: 장세와 매매 판단의 공식과 점수·단계(차트의 마지막 날 값은 카드의 값과 같다), 첫 화면과 섹터 화면의 모양(섹터 화면과 첫 화면에는 차트를 두지 않는다), 받는 때와 나눠 받기, 저장(DB 표의 모양), 뒤에서 미리 받기, 키를 붙이는 곳. 다른 기능에 내주던 것(ObserveMoodUseCase와 MoodAssessment·ValuationAssessment와 그 안의 모델, RequestRefreshUseCase, ObserveRefreshStateUseCase와 RefreshState)의 모양은 바꾸지 않는다. 설정과 홈 화면 위젯의 앱 코드(`feature/settings`, `feature/homewidget`)는 고치지 않는다.
+전달 2에서 바뀐 것: 전달 1은 작은 차트를 차트 카드에서 고른 범위로 그리게 했다. 지난 1년과 비교하는 카드에 다른 구간의 차트가 붙어 카드의 기간과 차트의 구간이 어긋났다(수동 확인 R-123 실패, D-08). 다른 기간 카드는 기간이 기준인 따로 선 콘텐츠라, 그 카드에 딸린 차트도 그 기간을 따른다. 이미 만든 코드에서 바뀌는 곳: PeriodLength에 달 수(단위 3), ChartBuilder가 범위(ChartRange) 대신 구간의 달 수를 받음(단위 2), TrailChartMapper의 작은 차트 두 함수가 범위 대신 그 콘텐츠의 기간을 받음과 MoodUiMapper가 작은 차트에 그 기간을 넘김(단위 3), 미리보기(단위 4), 그리고 작은 차트가 범위를 따른다고 본 테스트의 기대 값. 범위 단추, 차트 카드, 짚기, 계산, 저장은 그대로다.
 두 변경 사이(이 변경을 마치고 항목 차트 신규 개발을 마치기 전): 항목 상세가 아직 없어 AppNavHost는 근거 줄의 콜백을 넘기지 않는다(null). 콜백이 null이면 근거 줄에 ›를 그리지 않고 누를 수 없다(지금 앱과 같은 모습). 코드는 다 만든 모습(줄마다 ItemLink, 콜백이 있으면 ›와 누르기)으로 만든다.
 
 아래 "시안"은 `https://claude.ai/artifact/LuRSF8bSPDqruAbnUSfye9`다. 단위 2와 단위 4에서 쓴다.
@@ -141,7 +143,7 @@
   - DetailScaffold, CalculatingDetailScaffold, ReturnToMainEffect는 시장 분위기에 남기고 옮긴 DetailTopBar를 쓴다.
   - 항목 차트(다음 변경)가 부를 수 있게 `core/ui`의 이 부품들은 다른 패키지에서 부를 수 있는 가시성(public 또는 internal, 모듈이 하나라 둘 다 된다)으로 둔다.
   - TargetNames: `object TargetNames { @StringRes fun nameRes(targetId: String): Int? }`. 지금 TargetLabels의 대상 ID → 문구 표를 옮긴 것이다. 없는 ID는 null이다. TargetLabels의 `nameRes`, `name`은 TargetNames를 쓰고, 문구가 없으면 지금처럼 error다. 문구는 이미 `strings.xml`에 있어 옮기지 않는다. 앞으로 대상을 더할 때는 DefaultMoodRules에 한 줄, TargetNames와 문구에 이름을 더한다. (P-13, P-36)
-- ChartRange: `enum class ChartRange(val months: Int) { THREE_MONTHS(3), ONE_YEAR(12), TWO_YEARS(24), FIVE_YEARS(60) }`. 단추 이름 "3개월", "1년", "2년", "5년"은 보는 구간이라 규칙을 따르지 않는 고정 문구다(`@StringRes val labelRes`든 다른 방법이든 CLI가 정함). `fun startOf(end: LocalDate): LocalDate = end.minusMonths(months.toLong())`(달력으로 뺀다, 말일은 java.time 규칙대로). (R-126, R-133, R-136, P-67)
+- ChartRange: `enum class ChartRange(val months: Int) { THREE_MONTHS(3), ONE_YEAR(12), TWO_YEARS(24), FIVE_YEARS(60) }`. 단추 이름 "3개월", "1년", "2년", "5년"은 보는 구간이라 규칙을 따르지 않는 고정 문구다(`@StringRes val labelRes`든 다른 방법이든 CLI가 정함). `fun startOf(end: LocalDate): LocalDate = end.minusMonths(months.toLong())`(달력으로 뺀다, 말일은 java.time 규칙대로). ChartRange는 범위 단추의 목록이라 넷 그대로 둔다. 작은 차트의 6개월·3년은 여기에 더하지 않는다(단추가 늘거나 단추용과 아닌 것을 가르는 표시가 더 든다). (R-126, R-133, R-136, P-67, P-74)
 - 차트 상태 (core/ui/chart). 자리는 모두 0~1로 정규화한다: 가로 0은 범위의 시작, 1은 마지막 날, 세로 0은 위 끝, 1은 아래 끝. 글은 UiText다. Compose의 색은 싣지 않는다. (P-65, P-66)
   - `data class ChartPosition(val x: Float, val y: Float)`
   - `data class ChartLine(val points: List<ChartPosition>, val color: ChartColor)`: 날짜순으로 이은 실선. 마지막 점에 점을 찍는다.
@@ -155,12 +157,13 @@
   - `enum class ChartLegendKind { LINE, BAND, REFERENCE }`, `data class ChartLegendItem(val kind: ChartLegendKind, val color: ChartColor?, val text: UiText)`: 범례 하나(선 / 띠의 색 / 점선). 점선은 색이 없다(null).
   - `data class ChartCardUiState(val subtitle: UiText, val explanations: List<UiText>, val selectedRange: ChartRange, val chart: ChartUiState, val legend: List<ChartLegendItem>, val noDataNote: UiText?, val footnote: UiText?)`: 제목 "지나온 흐름"은 고정 문구라 싣지 않는다. 범위 단추는 ChartRange 넷을 늘 그 순서로 그린다. noDataNote는 값 없음 까닭 줄(있을 때만), footnote는 맨 아래 한 줄(장세의 띠 안내, 있을 때만).
   - `data class MiniChartUiState(val chart: ChartUiState, val noDataNote: UiText?)`
-- ChartBuilder: `object ChartBuilder`, 순수 함수. 시장 분위기와 항목 차트가 같은 규칙으로 자리를 낸다. (R-120, R-123, R-128, R-133~R-135, P-66)
+- ChartBuilder: `object ChartBuilder`, 순수 함수. 시장 분위기와 항목 차트가 같은 규칙으로 자리를 낸다. 구간은 범위(ChartRange)가 아니라 달 수로 받는다: 차트 카드는 고른 범위의 `months`, 작은 차트는 그 카드의 기간의 달 수(단위 3의 `PeriodLength.months`)를 넘긴다. (R-120, R-123, R-128, R-133~R-135, P-66, P-74)
+  - `fun startOf(months: Int, end: LocalDate): LocalDate`: end에서 달력으로 months달 앞의 날(`end.minusMonths(months.toLong())`, ChartRange.startOf와 같은 규칙). (R-133)
   - `fun xOf(date: LocalDate, start: LocalDate, end: LocalDate): Float`: (start부터 date까지 날 수) ÷ (start부터 end까지 날 수). 날짜에 비례한다(값이 없는 주말·휴장일도 자리를 차지한다). start와 end가 같으면 1이다.
   - `fun yOf(value: Double, min: Double, max: Double): Float`: (max - value) ÷ (max - min). 범위 밖이면 0~1로 자른다.
   - `fun <T> clip(items: List<T>, start: LocalDate, end: LocalDate, dateOf: (T) -> LocalDate): List<T>`: 날짜가 start 이상 end 이하인 것만, 순서 그대로. 값이 없는 날은 목록에 없으니 앞뒤 값을 그대로 잇게 된다(R-133).
   - `fun bands(dates: List<LocalDate>, colors: List<ChartColor>, start: LocalDate, end: LocalDate, hasEarlier: Boolean): List<ChartBand>`: 범위로 자른 날들(날짜 오름차순)과 그날의 띠 색. 날 i의 띠는 앞 날의 가로 자리부터 그날의 가로 자리까지(그날로 끝나는 구간)다. 첫 날은 범위 시작 앞에도 값이 있으면(hasEarlier) 0부터 그날까지, 없으면 띠가 없다. 이웃한 띠의 색이 같으면 하나로 합친다. dates가 비면 빈 목록이다.
-  - `fun xLabels(range: ChartRange, start: LocalDate, end: LocalDate): List<ChartAxisLabel>`: 아래 날짜. 범위 안(start 이상 end 이하)의 달의 첫날 가운데 가장 이른 것부터 `range.months ÷ 3`개월마다(3개월 1, 1년 4, 2년 8, 5년 20). 글은 3개월이 "9월"(달만), 그 밖은 "25년 8월"(해의 끝 두 자리와 달)이다. 대개 셋이고, start가 달의 첫날이면 넷이다(끝도 들어감).
+  - `fun xLabels(months: Int, start: LocalDate, end: LocalDate): List<ChartAxisLabel>`: 아래 날짜. 구간 안(start 이상 end 이하)의 달의 첫날 가운데 가장 이른 것부터 `months ÷ 3`개월마다(3개월 1, 6개월 2, 1년 4, 2년 8, 3년 12, 5년 20. 1보다 작으면 1). 글은 months가 3 이하이면 "9월"(달만), 그보다 길면 "25년 8월"(해의 끝 두 자리와 달)이다. 6개월도 해와 달이다(R-134). 대개 셋이고, start가 달의 첫날이면 넷이다(끝도 들어감).
   - `fun noData(firstDate: LocalDate, start: LocalDate, end: LocalDate): ChartNoData?`: 그 콘텐츠(값)의 첫 날이 start보다 늦으면 ChartNoData(0, xOf(firstDate)), 아니면 null.
   - 무엇을 그릴지(어느 값, 세로 범위, 점선, 띠의 색, 문구)는 기능마다의 매퍼가 정한다(시장 분위기는 단위 3의 TrailChartMapper).
 - ChartCard와 MiniChart (core/ui/chart). 시안과 같은 모양으로 Canvas에 그린다. 모양의 값은 아래 테마 값과 시안의 HTML에서 가져오고, 문구와 동작은 이 지시의 글이 맞다. 시안의 숫자와 날짜, 선의 모양은 예시다(시안 `Chart-Regime`의 3개월 날짜 자리는 거래일 순서로 그린 것이라 이 지시의 날짜 비례와 다르다. 이 지시가 맞다). (R-117~R-123, R-128, R-131, R-134, R-135, R-141, P-65, P-68)
@@ -188,12 +191,16 @@
   - Given 같은 날들, hasEarlier 참 / Then [불장 0.0~0.3, 약세 0.3~1.0]
   - Given 2026-11-02 보통, 11-03 비싼 편, 11-04 보통, hasEarlier 참 / Then [보통 0.0~0.1, 비싼 편 0.1~0.2, 보통 0.2~0.3]
   - Given 날 없음 / Then 빈 목록
-- R-134 (ChartBuilder.xLabels)
+- R-133 (ChartBuilder.startOf): Given months 6, end 2026-11-23 / Then 2026-05-23. months 36 / Then 2023-11-23. months 12 / Then ONE_YEAR.startOf(2026-11-23)와 같은 2025-11-23
+- R-134 (ChartBuilder.xLabels). 아래 Given의 범위 이름은 그 달 수(3, 12, 24, 60)를 넘긴다는 뜻이다
   - Given THREE_MONTHS, start 2026-08-24, end 2026-11-24 / Then "9월" 0.086957, "10월" 0.413043, "11월" 0.75
   - Given ONE_YEAR, start 2025-11-24, end 2026-11-24 / Then "25년 12월" 0.019178, "26년 4월" 0.350685, "26년 8월" 0.684932
   - Given TWO_YEARS, start 2024-11-24, end 2026-11-24 / Then "24년 12월" 0.009589, "25년 8월" 0.342466, "26년 4월" 0.675342
   - Given FIVE_YEARS, start 2021-11-24, end 2026-11-24 / Then "21년 12월" 0.003834, "23년 8월" 0.336802, "25년 4월" 0.670318
   - Given THREE_MONTHS, start 2026-08-01, end 2026-11-01 / Then "8월" 0, "9월" 0.336957, "10월" 0.663043, "11월" 1
+  - Given months 6, start 2026-05-24, end 2026-11-24 / Then "26년 6월" 0.043478, "26년 8월" 0.375, "26년 10월" 0.706522
+  - Given months 36, start 2023-11-24, end 2026-11-24 / Then "23년 12월" 0.006387, "24년 12월" 0.340328, "25년 12월" 0.673358
+  - Given months 6, start 2026-06-01, end 2026-12-01 / Then "26년 6월" 0, "26년 8월" 0.333333, "26년 10월" 0.666667, "26년 12월" 1
 - R-135 (ChartBuilder.noData): Given 첫 날 2025-02-28, start 2021-11-23, end 2026-11-23 / Then (0, 0.653341). Given 첫 날 2024-12-24, start 2024-11-23 / Then (0, 0.042466). Given 첫 날이 start와 같음 / Then null. Given 첫 날이 start보다 이름 / Then null
 - R-139 (TargetNames): Given 기본 규칙의 대상 열넷의 ID / Then 모두 `nameRes`가 null이 아니다. Given `unknown` / Then null. (이 테스트는 시장 분위기의 테스트 패키지에 둔다. `core`는 `feature`를 가져오지 않는다)
 - R-141 (경계 검사): 있는 LayerBoundaryTest("core는 feature를 가져오지 않는다" 등)가 그대로 통과한다
@@ -205,6 +212,7 @@
 ### 단위 3: 화면 상태 (차트 상태 만들기, 범위, 근거 줄의 이동, 금리 부담 근거 네 줄, 본문을 MoodStatus로)
 
 **만들거나 고칠 것**
+- 수정 PeriodLength (feature/marketmood/domain)
 - 신규 TrailChartMapper (feature/marketmood/presentation)
 - 신규 ChartRanges (feature/marketmood/presentation)
 - 신규 ItemLink (feature/marketmood/presentation)
@@ -216,28 +224,31 @@
 - 수정 RegimeViewModel, PricePositionViewModel, RateBurdenViewModel, SectorViewModel (feature/marketmood/presentation, `DetailViewModels.kt`)
 - 수정 `app/src/main/res/values/strings.xml`
 - 수정 MoodUiMapperTest, DetailViewModelsTest, MarketMoodViewModelTest의 객체를 만드는 곳과 바뀐 기대 값 (테스트)
+- 수정 MoodUiMapperChartTest, DetailViewModelsTest의 작은 차트가 범위를 따른다고 본 기대 값 (테스트, 전달 2)
 
 **지시**
+- PeriodLength에 달 수를 더한다: `val months: Int`(MONTHS는 amount, YEARS는 amount × 12. 3개월 3, 6개월 6, 1년 12, 2년 24, 3년 36, 5년 60). 다른 기간 카드의 작은 차트의 구간에 쓴다. 계산에는 쓰지 않는다. (R-123, R-133, P-74)
 - ItemLink: `data class ItemLink(val seriesId: String, val initialRange: ChartRange)`. 근거 줄을 눌렀을 때 여는 항목: 시리즈 ID(대상의 ETF 기호 `SPY`, `SMH` 등, 또는 FRED 시리즈 ID)와 처음 범위. (R-125, R-130, R-138, P-69)
 - ChartRanges: `object ChartRanges { fun forLength(length: PeriodLength): ChartRange }`. 기간의 이름과 같은 범위가 있으면 그것(3개월 → THREE_MONTHS, 1년 → ONE_YEAR, 2년 → TWO_YEARS, 5년 → FIVE_YEARS), 없으면 그 기간보다 긴 범위 가운데 가장 짧은 것, 그것도 없으면 FIVE_YEARS. 길이는 달로 견준다(1년 = 12개월). (R-126, R-130, P-67, Plan Q-34)
 - MoodTextFormatter에 더한다 (P-16, R-120, R-129)
   - `fun chartDate(date: LocalDate): UiText`: "2026년 4월 8일".
   - `fun axisScore(value: Double): String`: 차트의 세로 숫자. 부호를 붙이고 끝의 0을 뗀다. +1은 "+1", 0.5는 "+0.5", 0은 "0", -0.5는 "-0.5", -1은 "-1". 매매 판단은 정수 그대로("30")라 이것을 쓰지 않는다.
-- TrailChartMapper: `class TrailChartMapper @Inject constructor()`. 콘텐츠의 지나온 흐름과 고른 범위, 한 벌의 규칙으로 차트 카드와 작은 차트를 만든다. 범위로 자르기와 자리는 ChartBuilder로 낸다. 범위의 마지막 날은 그 콘텐츠의 흐름의 마지막 날이고 시작은 `range.startOf(마지막 날)`이다. 문구의 숫자(기간, 경계, 일수)는 한 벌의 규칙에서 끼운다. 함수의 이름과 나눔은 CLI가 정하되, 아래를 낸다. (R-116~R-124, R-128, R-129, R-132~R-136, P-46, P-52, P-66)
+- TrailChartMapper: `class TrailChartMapper @Inject constructor()`. 콘텐츠의 지나온 흐름과 구간, 한 벌의 규칙으로 차트 카드와 작은 차트를 만든다. 차트 카드의 구간은 고른 범위(`range.months`)이고, 작은 차트의 구간은 그 카드의 콘텐츠의 기간(`length.months`)이다. 구간으로 자르기와 자리는 ChartBuilder로 낸다. 구간의 마지막 날은 그 콘텐츠의 흐름의 마지막 날이고 시작은 `ChartBuilder.startOf(구간의 달 수, 마지막 날)`이다. 문구의 숫자(기간, 경계, 일수)는 한 벌의 규칙에서 끼운다. 함수의 이름과 나눔은 CLI가 정하되, 아래를 낸다. 아래의 "범위로 자른", "범위 시작"은 작은 차트에서는 그 카드의 기간의 구간이다. (R-116~R-124, R-128, R-129, R-132~R-136, P-46, P-52, P-66, P-74)
+  - 작은 차트를 만드는 함수는 범위를 받지 않고 그 콘텐츠의 기간을 받는다: `regimeMini(rules, trail, length: PeriodLength)`, `valuationMini(rules, kind, length, trail)`(length는 값 없음 까닭 줄에도 끼운다). 작은 차트에 `ChartRanges.forLength`를 쓰지 않는다(6개월이 1년으로, 3년이 5년으로 넓어져 카드의 기간과 다른 구간을 그린다). (R-123, P-74)
   - 선: 범위로 자른 흐름의 날마다 (xOf(그날), yOf(값)). 장세는 세로 -1~+1을 한 줄로 편다(카드의 눈금처럼 칸마다 나누지 않는다, P-21), 매매 판단은 0~100. 색 LINE.
   - 띠: `ChartBuilder.bands`. 그날의 표시 단계의 색(장세 REGIME_*, 매매 판단 VALUATION_*). hasEarlier는 흐름에 범위 시작 앞의 날이 있는지다.
   - 점선: 장세는 위 경계, 0, 아래 경계(규칙의 장세 경계), 매매 판단은 낮은 경계, 높은 경계(규칙의 매매 판단 경계).
   - 세로 숫자(큰 차트만): 장세는 +1, 위 경계, 0, 아래 경계, -1을 `axisScore`로("+1", "+0.5", "0", "-0.5", "-1"), 매매 판단은 0, 낮은 경계, 높은 경계, 100("0", "30", "70", "100"). 자리는 yOf.
-  - 아래 날짜: `ChartBuilder.xLabels(고른 범위, 시작, 마지막 날)`. 큰 차트와 작은 차트 모두.
+  - 아래 날짜: `ChartBuilder.xLabels(구간의 달 수, 시작, 마지막 날)`. 큰 차트는 고른 범위의 달 수, 작은 차트는 그 카드의 기간의 달 수.
   - 짚을 수 있는 날(큰 차트만): 범위로 자른 흐름의 날마다. 말풍선 줄은 첫 줄 `chartDate(그날)`, 장세는 "종합 점수 +0.30"(R-13의 종합 점수 적는 법, `groupScore`)과 "장세 약세"(그날의 표시 단계 이름) 두 줄, 주가 위치는 "주가 위치 14 · 싼 편", 금리 부담은 "금리 부담 96 · 높음"(그날의 점수와 표시 단계, 카드의 "14 · 싼 편"과 같은 글) 한 줄. 작은 차트는 빈 목록.
   - 값 없음: `ChartBuilder.noData(흐름의 첫 날, 시작, 마지막 날)`. 있으면 까닭 줄: 주가 위치와 금리 부담은 "2년과 견줄 값은 2022년 12월부터 있어 그 앞은 비어 있습니다."(그 콘텐츠의 기간 이름, 첫 날의 해와 달), 장세는 "장세는 2023년 11월부터 낼 수 있어 그 앞은 비어 있습니다."(첫 날의 해와 달). 큰 차트는 noDataNote, 작은 차트도 noDataNote(같은 글).
   - 차트 카드의 작은 글(R-118): 장세 "전체 장세 · 최근 3개월 (메인)"(섹터는 "반도체 장세 · 최근 3개월 (메인)"), 주가 위치 "주가 위치 · 지난 2년과 비교 (메인)", 금리 부담 "금리 부담 · 지난 2년과 비교 (메인)". 기간은 메인 기간의 이름이다.
   - 숫자 설명 세 줄(R-119): 장세 "선은 그날의 종합 점수(-1~+1)", "+1은 주식 세 항목과 채권 신호가 모두 좋은 쪽, -1은 모두 나쁜 쪽", "+0.5 이상 불장, 0~+0.5 중립, -0.5~0 약세, -0.5 아래 물장"(경계는 규칙에서, `axisScore`). 주가 위치 "100은 지난 2년 중 가장 비싼 쪽, 0은 가장 싼 쪽", "30 이하면 싼 편, 70 이상이면 비싼 편", "50은 지난 2년의 한가운데". 금리 부담 "100은 지난 2년 중 실질금리가 가장 높은 쪽, 0은 가장 낮은 쪽", "30 이하면 낮음, 70 이상이면 높음", "50은 지난 2년의 한가운데". 기간은 메인 기간의 이름, 경계는 규칙의 값이다.
   - 범례(R-121): 장세 [선 "종합 점수", 띠 불장, 띠 중립, 띠 약세, 띠 물장], 주가 위치 [선 "점수", 띠 싼 편, 띠 보통, 띠 비싼 편, 점선 "경계 30, 70"], 금리 부담 [선 "점수", 띠 낮음, 띠 보통, 띠 높음, 점선 "경계 30, 70"]. 띠의 글은 단계 이름이고 경계는 규칙의 값이다.
   - 맨 아래 한 줄(R-122): 장세 화면만 "배경은 그날의 장세(3거래일 규칙을 거친 단계)입니다. 선이 경계를 넘어도 3거래일 이어져야 배경이 바뀝니다."(3은 규칙의 유지 일수). 주가 위치·금리 부담은 없음.
-  - 차트 카드는 그 화면의 메인 콘텐츠의 흐름만, 작은 차트는 그 다른 기간 카드의 콘텐츠의 흐름만 그린다(R-116, R-123). 한 화면의 차트 카드와 작은 차트는 같은 고른 범위다.
+  - 차트 카드는 그 화면의 메인 콘텐츠의 흐름만, 작은 차트는 그 다른 기간 카드의 콘텐츠의 흐름만 그린다(R-116, R-123). 작은 차트는 고른 범위와 상관없이 그 카드의 기간만큼 그린다(장세 6개월 카드는 6개월, 1년 카드는 1년, 매매 판단 1년·3년·5년 카드는 1년·3년·5년). 범위 단추는 차트 카드만 바꾼다. 값 없음도 그 카드의 기간의 구간으로 따진다. (R-123, R-126, R-135, P-74)
 - MoodUiMapper: 생성자에서 TrailChartMapper를 받는다(`class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper)`). (R-64, R-69, R-70, R-86~R-92, R-124, R-125, R-130, P-46, P-69, P-73)
-  - 상세 화면의 세 함수는 고른 범위를 받는다: `regimeDetail(overview, targetId, range: ChartRange?)`, `pricePositionDetail(overview, targetId, range: ChartRange?)`, `rateBurdenDetail(overview, range: ChartRange?)`. range가 null이면 그 화면의 메인 기간의 범위(`ChartRanges.forLength(메인 기간의 이름)`)다. 상세 화면 상태에 차트 카드(`chart: ChartCardUiState`)를 싣고, 다른 기간 카드(OtherPeriodCardUiState.Regime, Valuation)에 작은 차트(`miniChart: MiniChartUiState`)를 싣는다. Unavailable 카드에는 작은 차트가 없다(R-92). 메인 카드, 근거, 다른 기간 카드의 점수와 단계는 범위와 상관없다. `sector`, `mainScreen`과 세 Calculating 함수는 범위를 받지 않고 차트를 싣지 않는다(R-93, Q-54).
+  - 상세 화면의 세 함수는 고른 범위를 받는다: `regimeDetail(overview, targetId, range: ChartRange?)`, `pricePositionDetail(overview, targetId, range: ChartRange?)`, `rateBurdenDetail(overview, range: ChartRange?)`. range가 null이면 그 화면의 메인 기간의 범위(`ChartRanges.forLength(메인 기간의 이름)`)다. 상세 화면 상태에 차트 카드(`chart: ChartCardUiState`)를 싣고, 다른 기간 카드(OtherPeriodCardUiState.Regime, Valuation)에 작은 차트(`miniChart: MiniChartUiState`)를 싣는다. 작은 차트는 고른 범위가 아니라 그 카드의 콘텐츠의 기간(PeriodContent의 `length`)으로 만든다(P-74). Unavailable 카드에는 작은 차트가 없다(R-92). 메인 카드, 근거, 다른 기간 카드의 점수와 단계와 작은 차트는 범위와 상관없다. `sector`, `mainScreen`과 세 Calculating 함수는 범위를 받지 않고 차트를 싣지 않는다(R-93, Q-54).
   - 근거 줄의 이동(ItemLink). 처음 범위는 그 화면의 메인 기간의 범위이고 고른 범위와 상관없다(R-130).
     - IndicatorUiState에 `val link: ItemLink?`를 더한다. 장세 화면의 항목 줄 다섯 모두에 싣는다: 주식 묶음의 항목(IndicatorInput.TargetClose) 셋은 그 대상의 종가 시리즈 ID, 채권 신호 묶음의 항목(IndicatorInput.Series) 둘은 그 항목의 시리즈 ID. 처음 범위는 장세의 메인 기간의 범위.
     - ValuationCardUiState의 `evidence: List<UiText>`를 `evidence: List<EvidenceBlockUiState>`로 바꾼다. `data class EvidenceBlockUiState(val lines: List<UiText>, val link: ItemLink?)`. 주가 위치 화면의 메인 카드는 두 줄이 한 덩이(그 대상의 종가 시리즈 ID), 금리 부담 화면의 메인 카드는 한 줄씩 네 덩이(실질금리, 10년물, 기준금리, 소비자물가의 시리즈 ID, 규칙의 ValuationRules에서). 처음 범위는 매매 판단의 메인 기간의 범위. 근거를 넣지 않는 카드(첫 화면, 섹터 화면)는 빈 목록이다.
@@ -248,13 +259,14 @@
 - 상세 화면의 ViewModel (R-99, R-111, R-126, R-127, R-131, R-137, P-46, P-67, P-70)
   - 세 상세 화면 ViewModel은 고른 범위를 메모리에 든다: `private val range = MutableStateFlow<ChartRange?>(null)`(null은 메인 기간의 범위), `fun onRangeSelected(range: ChartRange)`. SavedStateHandle에 넣지 않는다(앱이 꺼졌다 다시 만들어지면 메인 범위로, 기기를 돌리거나 항목 상세에 다녀오면 ViewModel이 살아 있어 남는다). SectorViewModel은 범위가 없다.
   - `detailState`는 범위의 Flow와 받기 상태를 더 받는다. 상세 화면과 섹터 화면의 ViewModel은 생성자에서 MarketDataRefresher를 더 받는다(`(savedStateHandle, observeOverview, observeSourceKeys, refresher, mapper)`, RateBurdenViewModel은 savedStateHandle 없이). 위부터: `MoodStatus.of(키, 한 벌의 상태, refresher.state)`가 돌아갈 본문(`returnsToMain`)이면 BackToMain, CALCULATING이면 지금처럼 규칙으로 만든 위쪽 줄로 Calculating(찾지 못하면 BackToMain), 그 밖(ASSESSMENT)이면 지금처럼 Shown 또는 BackToMain. 결과는 4.0.0과 같다(받는 중과 받지 못함은 둘 다 돌아간다).
-  - 한 벌이 바뀌거나(묶음이 저장될 때마다 포함) 범위가 바뀔 때마다 상태를 다시 만든다. 범위는 그대로 남는다(R-127, R-131, P-55). 받는 중인지와 띠는 상세 화면의 상태에 두지 않는다(P-47). stateIn의 처음 값 Undecided는 그대로다.
+  - 한 벌이 바뀌거나(묶음이 저장될 때마다 포함) 범위가 바뀔 때마다 상태를 다시 만든다. 범위가 바뀌어 다시 만들 때 작은 차트도 함께 만들어도 되지만 같은 값이 나온다(P-74). 범위는 그대로 남는다(R-127, R-131, P-55). 받는 중인지와 띠는 상세 화면의 상태에 두지 않는다(P-47). stateIn의 처음 값 Undecided는 그대로다.
 - MarketMoodViewModel의 본문은 `MoodStatus.of`로 정한다(KEY_GUIDE → KeyGuide, CALCULATING → Calculating, ASSESSMENT → Assessment, LOADING → Loading, FAILED → Failed). 새로 고침 버튼, 두 띠, 섹터 줄의 받는 중은 지금 그대로다. 결과는 4.0.0과 같다. (R-04, P-70)
 - `strings.xml`: 위의 문구(차트 카드의 작은 글, 숫자 설명 화면마다 세 줄, 범례 "종합 점수"·"점수"·"경계 %1$d, %2$d", 장세의 띠 안내, 값 없음 까닭 줄 둘, 말풍선 날짜와 줄, 다른 기간 설명 뒤의 작은 차트 뜻 셋, 금리 부담 근거 "실질금리 %1$s · 1년 전보다 %2$s · %3$s", "실질금리 %1$s · 1년 전과 같음", "10년물 국채 %1$s", "기준금리 %1$s")를 더한다. 기간, 경계, 일수, 해와 달은 끼우는 자리로 둔다. 쓰지 않게 된 문구(`rate_evidence_year_change`, `rate_evidence_year_same`, `rate_evidence_rates`)는 지운다. 이름은 CLI가 정한다. (R-136, P-52)
 
 **테스트 지시**
 아래에서 한 벌은 시험용 규칙과 데이터 A로 낸 것이고, 데이터 A의 마지막 날은 2026-11-23(월)이다. MoodUiMapper는 `MoodUiMapper(TrailChartMapper())`로 만든다.
 
+- R-123, R-133, P-74 (PeriodLength.months): Given 3개월, 6개월, 1년, 2년, 3년, 5년 / Then 3, 6, 12, 24, 36, 60
 - R-126, R-130, P-67 (ChartRanges.forLength): Given 3개월 / Then THREE_MONTHS. 1년 / ONE_YEAR. 2년 / TWO_YEARS. 5년 / FIVE_YEARS. 1개월 / THREE_MONTHS. 6개월 / ONE_YEAR. 3년 / FIVE_YEARS. 10년 / FIVE_YEARS
 - R-120, R-129 (MoodTextFormatter): Given 2026-04-08 / Then "2026년 4월 8일". Given 1.0, 0.5, 0.0, -0.5, -1.0, 0.4 / Then "+1", "+0.5", "0", "-0.5", "-1", "+0.4"
 - R-116, R-117, R-118, R-119, R-120, R-121, R-122, R-128, R-129, R-134 (장세 화면의 차트 카드, 전체 시장, 범위 null)
@@ -267,22 +279,26 @@
 - R-135, R-133 (값 없음, 장세 화면)
   - Given 범위 FIVE_YEARS / Then noData (0, 0.653341), noDataNote "장세는 2025년 2월부터 낼 수 있어 그 앞은 비어 있습니다.", 첫 선 점의 x 0.653341, 띠의 첫 시작 0.653341(범위 앞에 값이 없음), 아래 날짜 "21년 12월" 0.004381, "23년 8월" 0.337349, "25년 4월" 0.670865
   - Given 범위 ONE_YEAR / Then noData null(장세 3m의 첫 날 2025-02-28이 시작 2025-11-23보다 이르다)
-  - Given 다른 기간 카드 1년(첫 날 2025-12-19), 범위 ONE_YEAR / Then 그 카드의 작은 차트 noData (0, 0.071233), noDataNote "장세는 2025년 12월부터 낼 수 있어 그 앞은 비어 있습니다."
+  - Given 다른 기간 카드 1년(첫 날 2025-12-19), 범위 null, ONE_YEAR, FIVE_YEARS 각각 / Then 셋 모두 그 카드의 작은 차트 noData (0, 0.071233), noDataNote "장세는 2025년 12월부터 낼 수 있어 그 앞은 비어 있습니다."(작은 차트의 구간은 범위와 상관없이 그 카드의 기간 1년, 2025-11-23 ~ 2026-11-23)
 - R-116, R-117, R-119, R-120, R-121, R-129, R-135 (주가 위치·금리 부담 화면의 차트 카드, 범위 null = TWO_YEARS)
   - Given 주가 위치 화면, 전체 시장 / Then subtitle "주가 위치 · 지난 2년과 비교 (메인)", explanations "100은 지난 2년 중 가장 비싼 쪽, 0은 가장 싼 쪽", "30 이하면 싼 편, 70 이상이면 비싼 편", "50은 지난 2년의 한가운데", selectedRange TWO_YEARS, footnote null, noData (0, 0.060274), noDataNote "2년과 견줄 값은 2025년 1월부터 있어 그 앞은 비어 있습니다.", 띠 [VALUATION_MIDDLE 0.060274~1.0], 점선 0.7, 0.3, 세로 숫자 "0" 1, "30" 0.7, "70" 0.3, "100" 0, 마지막 점 (1.0, 0.5), 마지막 짚을 수 있는 날의 줄 ["2026년 11월 23일", "주가 위치 50 · 보통"], 범례 [LINE "점수", BAND VALUATION_LOW "싼 편", BAND VALUATION_MIDDLE "보통", BAND VALUATION_HIGH "비싼 편", REFERENCE "경계 30, 70"]
   - Given 금리 부담 화면 / Then subtitle "금리 부담 · 지난 2년과 비교 (메인)", explanations "100은 지난 2년 중 실질금리가 가장 높은 쪽, 0은 가장 낮은 쪽", "30 이하면 낮음, 70 이상이면 높음", "50은 지난 2년의 한가운데", noData (0, 0.042466), noDataNote "2년과 견줄 값은 2024년 12월부터 있어 그 앞은 비어 있습니다.", 마지막 짚을 수 있는 날의 줄 ["2026년 11월 23일", "금리 부담 50 · 보통"], 범례의 띠 글 "낮음", "보통", "높음"
   - Given 주가 위치 화면, 범위 ONE_YEAR / Then noData null, selectedRange ONE_YEAR, 아래 날짜 "25년 12월" 0.021918, "26년 4월" 0.353425, "26년 8월" 0.687671
 - R-128, R-129 (짚기의 글, 데이터 B): Given 데이터 B의 장세 화면(전체 시장 메인이 "불장 표시, 중립 계산, 1일째") / Then 마지막 짚을 수 있는 날의 줄은 ["2026년 11월 23일", "종합 점수 +{그날의 종합 점수, groupScore}", "장세 불장"]이고 종합 점수 글은 같은 날 메인 카드의 compositeScoreText와 같다(R-132)
 - R-123, R-88, R-91, R-92 (작은 차트)
-  - Given 장세 화면, 범위 null / Then 다른 기간 카드 둘(6개월, 1년)의 miniChart는 세로 숫자와 짚을 수 있는 날이 비어 있고, 아래 날짜는 큰 차트와 같은 범위의 것("9월", "10월", "11월")이며, 점선은 0.25, 0.5, 0.75, 6개월 카드의 선은 6m 콘텐츠의 흐름이다
-  - Given 주가 위치 화면 / Then 다른 기간 카드 셋(1년, 3년, 5년)의 miniChart가 있고 점선 0.7, 0.3이다. 시험용 규칙의 5y(위치 기간 50) 카드는 첫 날이 2년 범위 시작보다 늦어 noDataNote "5년과 견줄 값은 2025년 2월부터 있어 그 앞은 비어 있습니다."이다(첫 날은 긴 평균 10, 위치 기간 50, 평균 일수 3으로 데이터 A에서 평일 61번째인 2025-02-17)
+  - 아래에서 작은 차트의 마지막 날은 모두 2026-11-23이고, 첫 날은 그 콘텐츠의 흐름의 첫 날이다(데이터 A의 평일 2024-11-25부터 센 차례. 장세는 6m이 140번째 2025-06-06, 1y가 280번째 2025-12-19. 주가 위치는 긴 평균 10과 위치 기간 W, 평균 일수 3으로 W + 11번째: 1y 2024-12-23, 3y 2025-01-20, 5y 2025-02-17. 금리 부담은 W + 2번째: 1y 2024-12-10, 3y 2025-01-07, 5y 2025-02-04. 2y의 2025-01-06, 2024-12-24와 같은 규칙이다)
+  - Given 장세 화면, 범위 null / Then 다른 기간 카드 둘(6개월, 1년)의 miniChart는 세로 숫자와 짚을 수 있는 날이 비어 있고, 점선은 0.25, 0.5, 0.75다. 6개월 카드는 구간 2026-05-23 ~ 2026-11-23, 선은 6m 콘텐츠의 흐름(점 131개, 첫 점 x 0.010870), noData null, 아래 날짜 "26년 6월" 0.048913, "26년 8월" 0.380435, "26년 10월" 0.711957. 1년 카드는 구간 2025-11-23 ~ 2026-11-23, noData (0, 0.071233), 첫 점 x 0.071233, 아래 날짜 "25년 12월" 0.021918, "26년 4월" 0.353425, "26년 8월" 0.687671
+  - Given 장세 화면, 범위 null과 ONE_YEAR / Then 6개월 카드의 miniChart는 `TrailChartMapper().regimeMini(rules, 6m의 흐름, PeriodLength(6, MONTHS))`와 같고, 두 범위에서 다른 기간 카드 둘의 miniChart가 서로 같다
+  - Given 주가 위치 화면 / Then 다른 기간 카드 셋(1년, 3년, 5년)의 miniChart가 있고 점선 0.7, 0.3이다. 1년 카드: noData null, noDataNote null, 아래 날짜 "25년 12월" 0.021918, "26년 4월" 0.353425, "26년 8월" 0.687671. 3년 카드: 구간 2023-11-23 ~ 2026-11-23, noData (0, 0.386861), noDataNote "3년과 견줄 값은 2025년 1월부터 있어 그 앞은 비어 있습니다.", 아래 날짜 "23년 12월" 0.007299, "24년 12월" 0.341241, "25년 12월" 0.674270. 5년 카드: 구간 2021-11-23 ~ 2026-11-23, noData (0, 0.647317), noDataNote "5년과 견줄 값은 2025년 2월부터 있어 그 앞은 비어 있습니다.", 아래 날짜 "21년 12월" 0.004381, "23년 8월" 0.337349, "25년 4월" 0.670865
+  - Given 금리 부담 화면 / Then 1년 카드 noData null, 3년 카드 noData (0, 0.375)와 noDataNote "3년과 견줄 값은 2025년 1월부터 있어 그 앞은 비어 있습니다.", 5년 카드 noData (0, 0.640197)와 noDataNote "5년과 견줄 값은 2025년 2월부터 있어 그 앞은 비어 있습니다."
+  - Given 주가 위치 화면, 범위 null과 FIVE_YEARS / Then 두 범위에서 다른 기간 카드 셋의 miniChart가 서로 같다
   - Given 다른 기간 카드를 낼 수 없음(R-92, 있던 Unavailable 테스트의 데이터) / Then Unavailable이고 작은 차트가 없다
 - R-126, R-127, R-131, R-137 (상세 화면 ViewModel, 범위)
-  - Given RegimeViewModel(`broad_market`) / Then Shown의 chart.selectedRange THREE_MONTHS, 다른 기간 카드의 작은 차트도 3개월(아래 날짜 "9월" …)
-  - Given 위 / When `onRangeSelected(ONE_YEAR)` / Then chart.selectedRange ONE_YEAR, 작은 차트 둘도 1년 범위(아래 날짜 "25년 12월" …), 메인 카드와 근거와 다른 기간 카드의 점수·단계·근거 글은 바뀌기 전과 같다
+  - Given RegimeViewModel(`broad_market`) / Then Shown의 chart.selectedRange THREE_MONTHS, 다른 기간 카드의 작은 차트는 그 카드의 기간(6개월 카드의 첫 아래 날짜 "26년 6월", 1년 카드의 첫 아래 날짜 "25년 12월")
+  - Given 위 / When `onRangeSelected(ONE_YEAR)` / Then chart.selectedRange ONE_YEAR이고 차트 카드만 1년으로 바뀐다. 다른 기간 카드의 작은 차트 둘은 바뀌기 전과 같고(6개월 카드의 첫 아래 날짜 "26년 6월" 그대로), 메인 카드와 근거와 다른 기간 카드의 점수·단계·근거 글도 바뀌기 전과 같다
   - Given ONE_YEAR를 고른 뒤 / When 받아 둔 값을 데이터 B로 바꿈 / Then 새 상태(데이터 B의 종합 점수)이고 selectedRange는 ONE_YEAR 그대로
   - Given ONE_YEAR를 고른 ViewModel / When 같은 SavedStateHandle로 ViewModel을 새로 만듦 / Then 새 ViewModel의 selectedRange는 THREE_MONTHS
-  - Given PricePositionViewModel, RateBurdenViewModel / Then 처음 selectedRange TWO_YEARS. `onRangeSelected(FIVE_YEARS)` / Then FIVE_YEARS
+  - Given PricePositionViewModel, RateBurdenViewModel / Then 처음 selectedRange TWO_YEARS. `onRangeSelected(FIVE_YEARS)` / Then FIVE_YEARS이고 다른 기간 카드의 작은 차트는 바뀌기 전과 같다
   - Given SectorViewModel / Then SectorUiState에 차트가 없다(R-93)
 - R-125, R-130, R-138, P-69 (ItemLink)
   - Given 장세 화면, 전체 시장 / Then 항목 줄 다섯의 link는 차례로 (SPY, THREE_MONTHS) 셋, (T10Y2Y, THREE_MONTHS), (BAMLH0A0HYM2, THREE_MONTHS). 범위 FIVE_YEARS로 만든 상태에서도 같다
@@ -313,6 +329,7 @@
 - 수정 MarketMoodScreen, SectorScreen (feature/marketmood/presentation) — 옮긴 공용 부품과 바뀐 카드 상태를 쓰는 곳만
 - 수정 AppNavHost (맨 위 패키지)
 - 수정 MoodPreviewData (feature/marketmood/presentation)
+- 수정 RegimeScreen, RateBurdenScreen 등의 미리보기에서 작은 차트를 만드는 곳 (전달 2)
 
 **지시**
 - 상세 화면 셋은 `onOpenItem: ((ItemLink) -> Unit)?`을 받는다: `RegimeScreen(onBack, onReturnToMain, onOpenItem: ((ItemLink) -> Unit)? = null, viewModel)` 등. 근거 줄을 누르면 그 줄의 ItemLink로 부른다. 이동은 AppNavHost가 잇는다. (R-125, R-130, R-138, P-01, P-69)
@@ -333,9 +350,10 @@
 | 금리 부담 화면 + 지나온 흐름 (근거 줄마다 항목 상세) | `project/Chart-Rate.dc.html` | 근거 네 줄과 줄마다의 ›, 차트 카드. 다른 기간 카드에 작은 차트가 없는 것은 아래 장을 따른다 |
 | 금리 부담 화면 · 5년 범위 (앞이 값 없음), 다른 기간 카드의 작은 차트 | `project/Chart-RateMore.dc.html` | 큰 차트의 값 없음 칸과 "값 없음", 범례 아래의 까닭 줄, 작은 차트의 앞이 빈 모습과 그 아래 줄 |
 
+- 시안의 작은 차트는 차트 카드에서 고른 범위의 구간으로 그렸다. 작은 차트의 모양(크기, 선, 띠, 점선, 아래 날짜, 값 없음 한 줄)은 시안을 따르고, 그리는 구간과 아래 날짜는 이 지시(그 카드의 기간)를 따른다. (R-94, P-74)
 - 시안의 다섯 장은 근거 줄에 ›가 있는 다 만든 모습이다. 이 변경의 앱은 콜백이 없어 ›가 없다(P-69). ›가 있는 모습은 미리보기로 본다.
 - 섹터의 장세 화면과 주가 위치 화면은 대상만 다르고 같은 모양이다. 상세 화면의 계산 중은 지금 그대로(위쪽 줄 아래 계산 중 카드 하나, 시안 `Detail-Calculating`)다.
-- 미리보기(MoodPreviewData): 상세 화면 셋을 콜백을 넘긴 것(›가 있음)으로 하나씩, 장세 화면을 1년 범위로 하나, 금리 부담 화면을 5년 범위(값 없음이 있음)로 하나, 차트 카드를 짚은 모습을 볼 수 있게 하나(짚기를 미리보기에서 켤 수 있게 하는 방법은 CLI가 정함), 다른 기간 카드의 작은 차트에 값 없음 줄이 있는 것 하나를 둔다. 기기에서 짚기와 범위 바꾸기는 수동 확인에서 본다.
+- 미리보기(MoodPreviewData): 상세 화면 셋을 콜백을 넘긴 것(›가 있음)으로 하나씩, 장세 화면을 1년 범위로 하나, 금리 부담 화면을 5년 범위(값 없음이 있음)로 하나, 차트 카드를 짚은 모습을 볼 수 있게 하나(짚기를 미리보기에서 켤 수 있게 하는 방법은 CLI가 정함), 다른 기간 카드의 작은 차트에 값 없음 줄이 있는 것 하나를 둔다. 미리보기의 작은 차트도 범위가 아니라 그 카드의 기간으로 만든다(장세 6개월·1년, 매매 판단 1년·3년·5년. 범위를 바꾼 미리보기에서도 작은 차트는 같다). 기기에서 짚기와 범위 바꾸기는 수동 확인에서 본다. (R-123, P-74)
 
 **확인 기준**
 - 컴파일 오류 없음, 있던 테스트 통과
@@ -353,10 +371,10 @@
 - R-85: Given 상세 화면 셋 / When 연다 / Then 위쪽 줄(뒤로 가기, 화면 이름, 대상)이 전과 같다
 - R-86 (표시): Given 판정이 보임 / When 장세 화면, 주가 위치 화면, 금리 부담 화면을 연다 / Then 메인 카드 바로 아래에 차트 카드가 있고, 그 아래 근거(장세만), "다른 기간으로 보면"과 설명, 다른 기간 카드들, 맨 아래 안내 순서다
 - R-87 (표시): Given 전체 시장과 반도체 / When 장세 화면을 연다 / Then 시안 "전체 장세 화면 + 지나온 흐름 …", "섹터의 장세 화면 · 반도체 SMH"(위쪽 줄과 묶음 카드의 글)와 나란히 놓고 볼 때 같다
-- R-88 (표시): Given 장세 화면 / Then 6개월·1년 카드가 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 보고 짚었을 때, 다른 기간 카드의 작은 차트"의 그 카드(눈금, 작은 차트, 근거 두 줄)와 같다
+- R-88 (표시): Given 장세 화면 / Then 6개월·1년 카드가 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 보고 짚었을 때, 다른 기간 카드의 작은 차트"의 그 카드(눈금, 작은 차트, 근거 두 줄)와 같다. 작은 차트는 모양만 시안과 견주고, 구간은 그 카드의 기간이다(6개월 카드는 아래 날짜가 6개월, 1년 카드는 1년을 덮는다. 시안은 고른 범위 1년으로 그렸다)
 - R-89 (표시): Given 전체 시장과 반도체 / When 주가 위치 화면을 연다 / Then 시안 "주가 위치 화면 + 지나온 흐름 · 안 1 …", "섹터의 주가 위치 화면 · 반도체 SMH"(위쪽 줄)와 같다
-- R-90 (표시): Given 금리 부담 화면 / Then 시안 "금리 부담 화면 + 지나온 흐름 …"과 같다(다른 기간 카드의 작은 차트는 "금리 부담 화면 · 5년 범위 …"를 따른다)
-- R-91 (표시): Given 주가 위치 화면 / Then 1년·3년·5년 카드가 시안 "주가 위치 화면 + 지나온 흐름 · 안 1 …"의 다른 기간 카드(눈금, 작은 차트)와 같다
+- R-90 (표시): Given 금리 부담 화면 / Then 시안 "금리 부담 화면 + 지나온 흐름 …"과 같다(다른 기간 카드의 작은 차트의 모양은 "금리 부담 화면 · 5년 범위 …"를 따르고, 구간은 그 카드의 기간이다)
+- R-91 (표시): Given 주가 위치 화면 / Then 1년·3년·5년 카드가 시안 "주가 위치 화면 + 지나온 흐름 · 안 1 …"의 다른 기간 카드(눈금, 작은 차트)와 같다. 작은 차트는 모양만 시안과 견주고, 구간은 그 카드의 기간이다(1년·3년·5년. 시안은 고른 범위 2년으로 그렸다)
 - R-92 (표시): Given 아직 낼 수 없는 기간(지금 값으로는 나오지 않아 미리보기) / Then 그 카드에 "아직 없음"과 한 줄만 있고 눈금과 작은 차트가 없으며 시안 "주가 위치 화면 · … 아직 낼 수 없는 기간 (XLC)"과 같다
 - R-93 (표시): Given 반도체 / When 섹터 화면을 연다 / Then 시안 "섹터 화면 · 반도체 SMH"와 같고 차트 카드가 없다
 - R-94: Given 상세 화면 셋과 섹터 화면, 계산 중(미리보기) / When 연다 / Then R-94에 적힌 시안과 나란히 놓고 볼 때 배치, 간격, 크기, 색이 같다
@@ -365,14 +383,14 @@
 - R-116 (표시 (메인 카드 바로 아래)): Given 전체 시장과 반도체의 장세·주가 위치 화면, 금리 부담 화면 / Then 메인 카드 바로 아래에 차트 카드가 있고 시안 "… + 지나온 흐름" 세 장과 같다
 - R-117 (표시): Given 위 화면들 / Then 차트 카드에 제목과 작은 글, 회색 칸의 숫자 설명 세 줄, 범위 단추 넷(고른 것 검은 바탕), 차트, 범례, (장세만) 띠 안내가 있고 시안 "… + 지나온 흐름" 세 장과 같다
 - R-120 (그리기 (옅은 띠, 점선, 마지막 값의 점)): Given 위 화면들 / Then 차트에 단계마다 옅은 배경 띠, 경계의 점선(장세 셋, 매매 판단 둘), 선, 마지막 값의 점, 왼쪽 세로 숫자, 아래 날짜가 시안과 같은 모양이다
-- R-123 (표시 (눈금과 안내 아래)): Given 장세·주가 위치·금리 부담 화면 / Then 다른 기간 카드마다 눈금(과 안내 줄) 아래에 작은 차트가 있고, 세로 숫자와 범례 없이 아래 날짜가 있으며, 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 …", "금리 부담 화면 · 5년 범위 …", "주가 위치 화면 + 지나온 흐름 · 안 1 …"의 다른 기간 카드와 같다
+- R-123 (표시 (눈금과 안내 아래, 그 카드의 기간)): Given 장세·주가 위치·금리 부담 화면 / Then 다른 기간 카드마다 눈금(과 안내 줄) 아래에 작은 차트가 있고, 세로 숫자와 범례 없이 아래 날짜가 있으며, 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 …", "금리 부담 화면 · 5년 범위 …", "주가 위치 화면 + 지나온 흐름 · 안 1 …"의 다른 기간 카드와 모양이 같다. 아래 날짜가 그 카드의 기간을 덮는다(장세 6개월 카드는 6개월, 1년 카드는 1년, 주가 위치·금리 부담 1년·3년·5년 카드는 1년·3년·5년). 시안의 작은 차트는 고른 범위로 그린 것이라 구간은 견주지 않는다
 - R-125 (›와 누르는 높이 44): Given 콜백을 넘긴 미리보기(장세·주가 위치·금리 부담 화면) / Then 장세 화면의 항목 줄 다섯, 주가 위치 화면의 근거 한 덩이, 금리 부담 화면의 근거 네 줄 끝에 ›가 있고 누르는 자리의 높이가 44 이상이며, 시안 "… + 지나온 흐름" 세 장의 근거 줄과 같다. 다른 기간 카드의 근거 숫자와 묶음 이름 줄에는 ›가 없다
 - R-125 (콜백이 없으면 ›가 없고 눌리지 않음 (이 변경을 마친 앱)): Given 기기에 설치한 이 변경의 앱 / When 장세·주가 위치·금리 부담 화면의 근거 줄을 본다 / Then ›가 없고 눌러도 아무 화면도 열리지 않는다
-- R-126 (범위 단추를 누름): Given 장세 화면(처음 3개월이 골라져 있음), 주가 위치·금리 부담 화면(처음 2년) / When 범위 단추 넷을 차례로 누른다 / Then 누른 단추가 검은 바탕이 되고 차트 카드와 다른 기간 카드의 작은 차트가 함께 그 범위로 바뀐다. 메인 카드, 근거, 다른 기간 카드의 점수와 단계는 그대로다
+- R-126 (범위 단추를 누름): Given 장세 화면(처음 3개월이 골라져 있음), 주가 위치·금리 부담 화면(처음 2년) / When 범위 단추 넷을 차례로 누른다 / Then 누른 단추가 검은 바탕이 되고 차트 카드만 그 범위로 바뀐다. 다른 기간 카드의 작은 차트는 바뀌지 않는다(그 카드의 기간 그대로). 메인 카드, 근거, 다른 기간 카드의 점수와 단계도 그대로다
 - R-127 (기기를 돌려도 남음, 뒤로 가서 다시 열면 메인 범위): Given 장세 화면에서 1년을 고름 / When 기기를 돌린다 / Then 1년 그대로다. 뒤로 갔다가 장세 화면을 다시 열면 3개월이다
 - R-128 (짚기, 따라가기, 떼면 없앰, 값 없음 자리는 반응 없음, 작은 차트는 반응 없음): Given 장세 화면을 1년으로 봄 / When 차트를 짚고 옆으로 끈 뒤 손가락을 뗀다 / Then 짚은 자리에서 가장 가까운 날에 세로 선과 점, 말풍선(날짜, "종합 점수 …", "장세 …")이 보이고 끄는 대로 따라가며 떼면 사라지고, 끄는 동안 화면이 위아래로 밀리지 않으며, 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 보고 짚었을 때 …"와 같다. 금리 부담 화면을 5년으로 보고 앞의 값 없음 자리를 짚으면 아무것도 보이지 않는다. 작은 차트를 짚어도 반응이 없다. 주가 위치·금리 부담 화면의 말풍선은 날짜와 한 줄("주가 위치 14 · 싼 편")이다
 - R-131 (짚고 있던 말풍선을 없앰): Given 받는 중에 상세 화면의 차트를 짚고 있음(맞추기 어려우면 미리보기) / When 묶음이 저장되어 값이 바뀐다 / Then 말풍선이 사라지고 고른 범위는 그대로다
-- R-135 (표시): Given 금리 부담 화면 / When 5년을 고른다 / Then 큰 차트의 앞이 옅은 회색에 "값 없음"이고 범례 아래에 "2년과 견줄 값은 2022년 12월부터 있어 그 앞은 비어 있습니다."가 있으며, 앞이 빈 다른 기간 카드는 작은 차트의 앞을 비우고 그 아래에 한 줄이 있어 시안 "금리 부담 화면 · 5년 범위 (앞이 값 없음) …"과 같다. 장세 화면에서 5년을 고르면 "장세는 2023년 11월부터 낼 수 있어 그 앞은 비어 있습니다."다
+- R-135 (표시): Given 금리 부담 화면 / When 5년을 고른다 / Then 큰 차트의 앞이 옅은 회색에 "값 없음"이고 범례 아래에 "2년과 견줄 값은 2022년 12월부터 있어 그 앞은 비어 있습니다."가 있으며, 다른 기간 카드는 고른 범위와 상관없이 그 카드의 기간으로 따져, 앞이 빈 카드(지금 데이터로 5년 카드)는 작은 차트의 앞을 비우고 그 아래에 한 줄이 있어 시안 "금리 부담 화면 · 5년 범위 (앞이 값 없음) …"과 모양이 같다. 2년을 고른 처음 화면에서도 그 카드의 작은 차트는 같다. 장세 화면에서 5년을 고르면 "장세는 2023년 11월부터 낼 수 있어 그 앞은 비어 있습니다."다
 - R-137 (앱이 꺼졌다가 상세 화면부터 다시 보일 때): Given 범위를 1년으로 바꾼 장세 화면을 연 채 앱을 뒤로 보내고 기기에서 앱을 끝내게 함 / When 다시 연다 / Then 장세 화면이 3개월로 열린다(R-111과 함께 본다)
 - R-141 (옮긴 뒤에도 모양이 같음): Given 다섯 화면 / Then 위쪽 줄, 계산 중 카드, 맨 아래 안내, 카드 바탕이 전과 같다(R-19, R-94의 시안 비교에 든다)
 

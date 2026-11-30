@@ -97,7 +97,7 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
             evidenceBasis = UiText(R.string.evidence_basis, listOf(formatter.periodName(overview.rules.regime.mainPeriod().length))),
             groups = regime.groups.map { groupState(overview, target, it, regime.asOfDate) },
             otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_regime),
-            otherPeriods = otherRegimeCards(overview, target, selected),
+            otherPeriods = otherRegimeCards(overview, target),
         )
     }
 
@@ -116,7 +116,7 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
             chart = charts.valuationCard(overview.rules, TrailChartMapper.Valuation.PRICE_POSITION, main.trail, selected),
             otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_price),
             otherPeriods = target.pricePositions.filterNot { it.isMain }.map { content ->
-                otherValuationCard(overview, ValuationCard.PRICE_POSITION, content, selected) { it.score to (it.scoredStage to it.displayedStage) }
+                otherValuationCard(overview, ValuationCard.PRICE_POSITION, content) { it.score to (it.scoredStage to it.displayedStage) }
             },
         )
     }
@@ -134,7 +134,7 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
             chart = charts.valuationCard(overview.rules, TrailChartMapper.Valuation.RATE_BURDEN, main.trail, selected),
             otherPeriodsDescription = otherPeriodsDescription(R.string.other_periods_chart_rate),
             otherPeriods = overview.rateBurdens.filterNot { it.isMain }.map { content ->
-                otherValuationCard(overview, ValuationCard.RATE_BURDEN, content, selected) { it.score to (it.scoredStage to it.displayedStage) }
+                otherValuationCard(overview, ValuationCard.RATE_BURDEN, content) { it.score to (it.scoredStage to it.displayedStage) }
             },
         )
     }
@@ -221,7 +221,8 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
 
     // 장세의 다른 기간 카드(메인을 뺀 짧은 기간부터)
 
-    private fun otherRegimeCards(overview: MarketOverview, target: TargetOverview, range: ChartRange): List<OtherPeriodCardUiState> {
+    // 작은 차트는 고른 범위와 상관없이 그 카드의 기간만큼 그린다.
+    private fun otherRegimeCards(overview: MarketOverview, target: TargetOverview): List<OtherPeriodCardUiState> {
         val name = TargetLabels.regimeName(target.target, isBroadMarket(overview, target))
         return target.regimes.filterNot { it.isMain }.map { content ->
             val periodName = formatter.periodName(content.length)
@@ -240,7 +241,7 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
                     stageName = stageName(regime.displayedStage),
                     gaugePosition = gaugePosition(regime.compositeScore, regime.upperBoundary, regime.lowerBoundary),
                     pendingNotice = pendingNotice(regime),
-                    miniChart = charts.regimeMini(overview.rules, content.trail, range),
+                    miniChart = charts.regimeMini(overview.rules, content.trail, content.length),
                     evidence = listOf(
                         UiText(
                             R.string.regime_period_evidence,
@@ -474,7 +475,6 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
         overview: MarketOverview,
         card: ValuationCard,
         content: PeriodContent<T, ValuationStage>,
-        range: ChartRange,
         values: (T) -> Pair<Int, Pair<ValuationStage, ValuationStage>>,
     ): OtherPeriodCardUiState {
         val name = UiText(if (card == ValuationCard.PRICE_POSITION) R.string.price_position_name else R.string.rate_burden_name)
@@ -496,7 +496,6 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
                 if (card == ValuationCard.PRICE_POSITION) TrailChartMapper.Valuation.PRICE_POSITION else TrailChartMapper.Valuation.RATE_BURDEN,
                 content.length,
                 content.trail,
-                range,
             ),
         )
     }

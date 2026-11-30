@@ -1,14 +1,17 @@
 package com.hak.hakbanggul.core.ui.chart
 
 import com.hak.hakbanggul.R
-import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 // 차트의 자리를 내는 순수 함수. 시장 분위기와 항목 차트가 같은 규칙으로 자리를 낸다.
 // 무엇을 그릴지(어느 값, 세로 범위, 점선, 띠의 색, 문구)는 기능마다의 매퍼가 정한다.
+// 구간은 범위(ChartRange)가 아니라 달 수로 받는다: 차트 카드는 고른 범위의 months, 작은 차트는 그 카드의 기간의 달 수.
 object ChartBuilder {
+
+    // end에서 달력으로 months달 앞의 날(ChartRange.startOf와 같은 규칙)
+    fun startOf(months: Int, end: LocalDate): LocalDate = end.minusMonths(months.toLong())
 
     // (start부터 date까지 날 수) ÷ (start부터 end까지 날 수). 날짜에 비례한다(값이 없는 날도 자리를 차지한다).
     // start와 end가 같으면 1이다.
@@ -47,14 +50,14 @@ object ChartBuilder {
         return result
     }
 
-    // 아래 날짜: 범위 안의 달의 첫날 가운데 가장 이른 것부터 range.months ÷ 3개월마다.
-    // 글은 3개월이 "9월"(달만), 그 밖은 "25년 8월"(해의 끝 두 자리와 달)이다.
-    fun xLabels(range: ChartRange, start: LocalDate, end: LocalDate): List<ChartAxisLabel> {
-        val step = (range.months / 3).toLong()
+    // 아래 날짜: 구간 안의 달의 첫날 가운데 가장 이른 것부터 months ÷ 3개월마다(1보다 작으면 1).
+    // 글은 months가 3 이하이면 "9월"(달만), 그보다 길면 "25년 8월"(해의 끝 두 자리와 달)이다.
+    fun xLabels(months: Int, start: LocalDate, end: LocalDate): List<ChartAxisLabel> {
+        val step = (months / 3).coerceAtLeast(1).toLong()
         var day = if (start.dayOfMonth == 1) start else start.withDayOfMonth(1).plusMonths(1)
         val result = ArrayList<ChartAxisLabel>()
         while (!day.isAfter(end)) {
-            val text = if (range == ChartRange.THREE_MONTHS) {
+            val text = if (months <= 3) {
                 UiText(R.string.chart_axis_month, listOf(day.monthValue))
             } else {
                 UiText(R.string.chart_axis_year_month, listOf(day.year % 100, day.monthValue))

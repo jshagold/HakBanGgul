@@ -23,8 +23,10 @@ import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import java.time.LocalDate
 import javax.inject.Inject
 
-// 콘텐츠의 지나온 흐름과 고른 범위, 한 벌의 규칙으로 차트 카드와 작은 차트를 만든다.
-// 범위의 마지막 날은 그 콘텐츠의 흐름의 마지막 날이고 시작은 range.startOf(마지막 날)이다. 자리는 ChartBuilder로 낸다.
+// 콘텐츠의 지나온 흐름과 구간, 한 벌의 규칙으로 차트 카드와 작은 차트를 만든다.
+// 차트 카드의 구간은 고른 범위(range.months), 작은 차트의 구간은 그 카드의 콘텐츠의 기간(length.months)이다.
+// 구간의 마지막 날은 그 콘텐츠의 흐름의 마지막 날이고 시작은 ChartBuilder.startOf(구간의 달 수, 마지막 날)이다.
+// 자리는 ChartBuilder로 낸다.
 // 문구의 숫자(기간, 경계, 일수)는 한 벌의 규칙에서 끼운다.
 class TrailChartMapper @Inject constructor() {
 
@@ -38,7 +40,7 @@ class TrailChartMapper @Inject constructor() {
     // regimeName: "전체 장세", "반도체 장세"
     fun regimeCard(rules: MoodRules, regimeName: UiText, trail: List<TrailPoint<MarketStage>>, range: ChartRange): ChartCardUiState {
         val regime = rules.regime
-        val chart = regimeChart(rules, trail, range, detailed = true)
+        val chart = regimeChart(rules, trail, range.months, detailed = true)
         return ChartCardUiState(
             subtitle = UiText(R.string.chart_subtitle_regime, listOf(regimeName, formatter.periodName(regime.mainPeriod().length))),
             explanations = listOf(
@@ -53,15 +55,16 @@ class TrailChartMapper @Inject constructor() {
             chart = chart,
             legend = listOf(ChartLegendItem(ChartLegendKind.LINE, ChartColor.LINE, UiText(R.string.chart_legend_composite))) +
                 MarketStage.entries.map { ChartLegendItem(ChartLegendKind.BAND, regimeColor(it), stageName(it)) },
-            noDataNote = regimeNoDataNote(trail, range),
+            noDataNote = regimeNoDataNote(trail, range.months),
             footnote = UiText(R.string.chart_footnote_regime, listOf(regime.holdDays)),
         )
     }
 
-    fun regimeMini(rules: MoodRules, trail: List<TrailPoint<MarketStage>>, range: ChartRange): MiniChartUiState =
-        MiniChartUiState(regimeChart(rules, trail, range, detailed = false), regimeNoDataNote(trail, range))
+    // 작은 차트는 고른 범위와 상관없이 그 카드의 기간(length)만큼 그린다.
+    fun regimeMini(rules: MoodRules, trail: List<TrailPoint<MarketStage>>, length: PeriodLength): MiniChartUiState =
+        MiniChartUiState(regimeChart(rules, trail, length.months, detailed = false), regimeNoDataNote(trail, length.months))
 
-    private fun regimeChart(rules: MoodRules, trail: List<TrailPoint<MarketStage>>, range: ChartRange, detailed: Boolean): ChartUiState {
+    private fun regimeChart(rules: MoodRules, trail: List<TrailPoint<MarketStage>>, months: Int, detailed: Boolean): ChartUiState {
         val regime = rules.regime
         val yLabels = if (detailed) {
             listOf(1.0, regime.upperBoundary, 0.0, regime.lowerBoundary, -1.0).map {
@@ -72,7 +75,7 @@ class TrailChartMapper @Inject constructor() {
         }
         return chart(
             trail = trail,
-            range = range,
+            months = months,
             min = REGIME_MIN,
             max = REGIME_MAX,
             references = listOf(regime.upperBoundary, 0.0, regime.lowerBoundary),
@@ -91,8 +94,8 @@ class TrailChartMapper @Inject constructor() {
         )
     }
 
-    private fun regimeNoDataNote(trail: List<TrailPoint<MarketStage>>, range: ChartRange): UiText? =
-        noDataFirstDate(trail, range)?.let { UiText(R.string.chart_no_data_regime, listOf(it.year, it.monthValue)) }
+    private fun regimeNoDataNote(trail: List<TrailPoint<MarketStage>>, months: Int): UiText? =
+        noDataFirstDate(trail, months)?.let { UiText(R.string.chart_no_data_regime, listOf(it.year, it.monthValue)) }
 
     // 매매 판단
 
@@ -111,7 +114,7 @@ class TrailChartMapper @Inject constructor() {
                 UiText(R.string.chart_explain_valuation_middle, listOf(mainName)),
             ),
             selectedRange = range,
-            chart = valuationChart(rules, kind, trail, range, detailed = true),
+            chart = valuationChart(rules, kind, trail, range.months, detailed = true),
             legend = listOf(ChartLegendItem(ChartLegendKind.LINE, ChartColor.LINE, UiText(R.string.chart_legend_score))) +
                 ValuationStage.entries.map { ChartLegendItem(ChartLegendKind.BAND, valuationColor(it), valuationStageName(kind, it)) } +
                 ChartLegendItem(
@@ -119,20 +122,21 @@ class TrailChartMapper @Inject constructor() {
                     null,
                     UiText(R.string.chart_legend_boundaries, listOf(valuation.lowBoundary, valuation.highBoundary)),
                 ),
-            noDataNote = valuationNoDataNote(valuation.mainPeriod().length, trail, range),
+            noDataNote = valuationNoDataNote(valuation.mainPeriod().length, trail, range.months),
             footnote = null,
         )
     }
 
-    // length: 그 콘텐츠의 기간(값 없음 까닭 줄에 끼운다)
-    fun valuationMini(rules: MoodRules, kind: Valuation, length: PeriodLength, trail: List<TrailPoint<ValuationStage>>, range: ChartRange): MiniChartUiState =
-        MiniChartUiState(valuationChart(rules, kind, trail, range, detailed = false), valuationNoDataNote(length, trail, range))
+    // length: 그 콘텐츠의 기간. 작은 차트의 구간이고, 값 없음 까닭 줄에도 끼운다.
+    // 작은 차트는 고른 범위와 상관없이 그 카드의 기간만큼 그린다.
+    fun valuationMini(rules: MoodRules, kind: Valuation, length: PeriodLength, trail: List<TrailPoint<ValuationStage>>): MiniChartUiState =
+        MiniChartUiState(valuationChart(rules, kind, trail, length.months, detailed = false), valuationNoDataNote(length, trail, length.months))
 
     private fun valuationChart(
         rules: MoodRules,
         kind: Valuation,
         trail: List<TrailPoint<ValuationStage>>,
-        range: ChartRange,
+        months: Int,
         detailed: Boolean,
     ): ChartUiState {
         val valuation = rules.valuation
@@ -145,7 +149,7 @@ class TrailChartMapper @Inject constructor() {
         }
         return chart(
             trail = trail,
-            range = range,
+            months = months,
             min = VALUATION_MIN,
             max = VALUATION_MAX,
             references = listOf(valuation.lowBoundary.toDouble(), valuation.highBoundary.toDouble()),
@@ -162,25 +166,25 @@ class TrailChartMapper @Inject constructor() {
         )
     }
 
-    private fun valuationNoDataNote(length: PeriodLength, trail: List<TrailPoint<ValuationStage>>, range: ChartRange): UiText? =
-        noDataFirstDate(trail, range)?.let {
+    private fun valuationNoDataNote(length: PeriodLength, trail: List<TrailPoint<ValuationStage>>, months: Int): UiText? =
+        noDataFirstDate(trail, months)?.let {
             UiText(R.string.chart_no_data_valuation, listOf(formatter.periodName(length), it.year, it.monthValue))
         }
 
     // 공통
 
-    // 흐름의 첫 날이 범위 시작보다 늦으면 그 첫 날, 아니면 null
-    private fun <S> noDataFirstDate(trail: List<TrailPoint<S>>, range: ChartRange): LocalDate? {
+    // 흐름의 첫 날이 구간 시작보다 늦으면 그 첫 날, 아니면 null
+    private fun <S> noDataFirstDate(trail: List<TrailPoint<S>>, months: Int): LocalDate? {
         if (trail.isEmpty()) return null
         val end = trail.last().date
         val first = trail.first().date
-        return if (ChartBuilder.noData(first, range.startOf(end), end) != null) first else null
+        return if (ChartBuilder.noData(first, ChartBuilder.startOf(months, end), end) != null) first else null
     }
 
-    // 범위로 자른 흐름의 선, 띠, 점선, 세로 숫자, 아래 날짜, 짚을 수 있는 날(tooltip이 있을 때만), 값 없음
+    // 구간(months달)으로 자른 흐름의 선, 띠, 점선, 세로 숫자, 아래 날짜, 짚을 수 있는 날(tooltip이 있을 때만), 값 없음
     private fun <S> chart(
         trail: List<TrailPoint<S>>,
-        range: ChartRange,
+        months: Int,
         min: Double,
         max: Double,
         references: List<Double>,
@@ -192,7 +196,7 @@ class TrailChartMapper @Inject constructor() {
             return ChartUiState(emptyList(), emptyList(), emptyList(), yLabels, emptyList(), emptyList(), null)
         }
         val end = trail.last().date
-        val start = range.startOf(end)
+        val start = ChartBuilder.startOf(months, end)
         val clipped = ChartBuilder.clip(trail, start, end) { it.date }
         val positions = clipped.map { ChartPosition(ChartBuilder.xOf(it.date, start, end), ChartBuilder.yOf(it.value, min, max)) }
         return ChartUiState(
@@ -200,7 +204,7 @@ class TrailChartMapper @Inject constructor() {
             bands = ChartBuilder.bands(clipped.map { it.date }, clipped.map { color(it.stage) }, start, end, trail.first().date.isBefore(start)),
             references = references.map { ChartReference(ChartBuilder.yOf(it, min, max)) },
             yLabels = yLabels,
-            xLabels = ChartBuilder.xLabels(range, start, end),
+            xLabels = ChartBuilder.xLabels(months, start, end),
             touchPoints = if (tooltip == null) {
                 emptyList()
             } else {

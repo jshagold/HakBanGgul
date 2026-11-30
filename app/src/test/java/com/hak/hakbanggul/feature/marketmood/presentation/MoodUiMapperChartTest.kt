@@ -196,12 +196,17 @@ class MoodUiMapperChartTest {
     }
 
     @Test
-    fun `R-135 장세 화면을 1년으로 보면 값 없음이 없고 1년 카드의 작은 차트는 앞이 값 없음`() {
-        val detail = regime(range = ChartRange.ONE_YEAR)
-        assertNull(detail.chart.chart.noData)
-        val oneYear = detail.otherPeriods[1] as OtherPeriodCardUiState.Regime
-        assertNoData(0f, 0.071233f, oneYear.miniChart.chart.noData)
-        assertEquals(UiText(R.string.chart_no_data_regime, listOf(2025, 12)), oneYear.miniChart.noDataNote)
+    fun `R-135 장세 화면을 1년으로 보면 값 없음이 없다`() {
+        assertNull(regime(range = ChartRange.ONE_YEAR).chart.chart.noData)
+    }
+
+    @Test
+    fun `R-135 1년 카드의 작은 차트는 범위와 상관없이 1년 구간으로 앞이 값 없음`() {
+        listOf(null, ChartRange.ONE_YEAR, ChartRange.FIVE_YEARS).forEach { range ->
+            val oneYear = regime(range = range).otherPeriods[1] as OtherPeriodCardUiState.Regime
+            assertNoData(0f, 0.071233f, oneYear.miniChart.chart.noData)
+            assertEquals(UiText(R.string.chart_no_data_regime, listOf(2025, 12)), oneYear.miniChart.noDataNote)
+        }
     }
 
     // R-116 ~ R-121, R-129, R-135 주가 위치·금리 부담 화면의 차트 카드
@@ -306,27 +311,79 @@ class MoodUiMapperChartTest {
     // R-123, R-88, R-91, R-92 작은 차트
 
     @Test
-    fun `R-123 장세 화면의 작은 차트`() {
-        val detail = regime()
-        val cards = detail.otherPeriods.map { it as OtherPeriodCardUiState.Regime }
+    fun `R-123 장세 화면의 작은 차트는 그 카드의 기간만큼`() {
+        val cards = regime().otherPeriods.map { it as OtherPeriodCardUiState.Regime }
         assertEquals(2, cards.size)
         cards.forEach { card ->
             val mini = card.miniChart.chart
             assertTrue(mini.yLabels.isEmpty())
             assertTrue(mini.touchPoints.isEmpty())
-            assertEquals(detail.chart.chart.xLabels, mini.xLabels)
             assertEquals(listOf(0.25f, 0.5f, 0.75f), mini.references.map { it.y })
         }
-        val sixMonth = overview().broadMarket.regimes.single { it.periodId == "6m" }.trail
-        assertEquals(TrailChartMapper().regimeMini(rules, sixMonth, ChartRange.THREE_MONTHS), cards[0].miniChart)
+        // 6개월 카드: 구간 2026-05-23 ~ 2026-11-23
+        val six = cards[0].miniChart.chart
+        assertEquals(131, six.lines.single().points.size)
+        assertEquals(0.010870f, six.lines.single().points.first().x, eps)
+        assertNull(six.noData)
+        assertLabels(listOf(yearMonth(26, 6) to 0.048913f, yearMonth(26, 8) to 0.380435f, yearMonth(26, 10) to 0.711957f), six.xLabels)
+        // 1년 카드: 구간 2025-11-23 ~ 2026-11-23
+        val one = cards[1].miniChart.chart
+        assertNoData(0f, 0.071233f, one.noData)
+        assertEquals(0.071233f, one.lines.single().points.first().x, eps)
+        assertLabels(listOf(yearMonth(25, 12) to 0.021918f, yearMonth(26, 4) to 0.353425f, yearMonth(26, 8) to 0.687671f), one.xLabels)
     }
 
     @Test
-    fun `R-123 주가 위치 화면의 작은 차트와 5년 카드의 값 없음 줄`() {
+    fun `R-123 장세 화면의 작은 차트는 고른 범위와 상관없다`() {
+        val sixMonth = overview().broadMarket.regimes.single { it.periodId == "6m" }.trail
+        val byNull = regime().otherPeriods.map { (it as OtherPeriodCardUiState.Regime).miniChart }
+        val byYear = regime(range = ChartRange.ONE_YEAR).otherPeriods.map { (it as OtherPeriodCardUiState.Regime).miniChart }
+        assertEquals(TrailChartMapper().regimeMini(rules, sixMonth, PeriodLength(6, PeriodUnit.MONTHS)), byNull[0])
+        assertEquals(byNull, byYear)
+    }
+
+    @Test
+    fun `R-123 주가 위치 화면의 작은 차트는 그 카드의 기간만큼`() {
         val cards = price().otherPeriods.map { it as OtherPeriodCardUiState.Valuation }
         assertEquals(3, cards.size)
         cards.forEach { assertEquals(listOf(0.7f, 0.3f), it.miniChart.chart.references.map { r -> r.y }) }
+        // 1년 카드
+        assertNull(cards[0].miniChart.chart.noData)
+        assertNull(cards[0].miniChart.noDataNote)
+        assertLabels(
+            listOf(yearMonth(25, 12) to 0.021918f, yearMonth(26, 4) to 0.353425f, yearMonth(26, 8) to 0.687671f),
+            cards[0].miniChart.chart.xLabels,
+        )
+        // 3년 카드: 구간 2023-11-23 ~ 2026-11-23
+        assertNoData(0f, 0.386861f, cards[1].miniChart.chart.noData)
+        assertEquals(UiText(R.string.chart_no_data_valuation, listOf(years(3), 2025, 1)), cards[1].miniChart.noDataNote)
+        assertLabels(
+            listOf(yearMonth(23, 12) to 0.007299f, yearMonth(24, 12) to 0.341241f, yearMonth(25, 12) to 0.674270f),
+            cards[1].miniChart.chart.xLabels,
+        )
+        // 5년 카드: 구간 2021-11-23 ~ 2026-11-23
+        assertNoData(0f, 0.647317f, cards[2].miniChart.chart.noData)
         assertEquals(UiText(R.string.chart_no_data_valuation, listOf(years(5), 2025, 2)), cards[2].miniChart.noDataNote)
+        assertLabels(
+            listOf(yearMonth(21, 12) to 0.004381f, yearMonth(23, 8) to 0.337349f, yearMonth(25, 4) to 0.670865f),
+            cards[2].miniChart.chart.xLabels,
+        )
+    }
+
+    @Test
+    fun `R-123 금리 부담 화면의 작은 차트는 그 카드의 기간만큼`() {
+        val cards = rate().otherPeriods.map { it as OtherPeriodCardUiState.Valuation }
+        assertNull(cards[0].miniChart.chart.noData)
+        assertNoData(0f, 0.375f, cards[1].miniChart.chart.noData)
+        assertEquals(UiText(R.string.chart_no_data_valuation, listOf(years(3), 2025, 1)), cards[1].miniChart.noDataNote)
+        assertNoData(0f, 0.640197f, cards[2].miniChart.chart.noData)
+        assertEquals(UiText(R.string.chart_no_data_valuation, listOf(years(5), 2025, 2)), cards[2].miniChart.noDataNote)
+    }
+
+    @Test
+    fun `R-123 주가 위치 화면의 작은 차트는 고른 범위와 상관없다`() {
+        fun minis(range: ChartRange?) = price(range = range).otherPeriods.map { (it as OtherPeriodCardUiState.Valuation).miniChart }
+        assertEquals(minis(null), minis(ChartRange.FIVE_YEARS))
     }
 
     @Test

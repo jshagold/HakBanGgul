@@ -133,7 +133,7 @@ class ChartBuilderTest {
     fun `R-134 3개월은 달만, 한 달마다`() {
         assertLabels(
             listOf(month(9) to 0.086957f, month(10) to 0.413043f, month(11) to 0.75f),
-            ChartBuilder.xLabels(ChartRange.THREE_MONTHS, d("2026-08-24"), d("2026-11-24")),
+            ChartBuilder.xLabels(ChartRange.THREE_MONTHS.months, d("2026-08-24"), d("2026-11-24")),
         )
     }
 
@@ -141,7 +141,7 @@ class ChartBuilderTest {
     fun `R-134 1년은 넉 달마다`() {
         assertLabels(
             listOf(yearMonth(25, 12) to 0.019178f, yearMonth(26, 4) to 0.350685f, yearMonth(26, 8) to 0.684932f),
-            ChartBuilder.xLabels(ChartRange.ONE_YEAR, d("2025-11-24"), d("2026-11-24")),
+            ChartBuilder.xLabels(ChartRange.ONE_YEAR.months, d("2025-11-24"), d("2026-11-24")),
         )
     }
 
@@ -149,7 +149,7 @@ class ChartBuilderTest {
     fun `R-134 2년은 여덟 달마다`() {
         assertLabels(
             listOf(yearMonth(24, 12) to 0.009589f, yearMonth(25, 8) to 0.342466f, yearMonth(26, 4) to 0.675342f),
-            ChartBuilder.xLabels(ChartRange.TWO_YEARS, d("2024-11-24"), d("2026-11-24")),
+            ChartBuilder.xLabels(ChartRange.TWO_YEARS.months, d("2024-11-24"), d("2026-11-24")),
         )
     }
 
@@ -157,7 +157,7 @@ class ChartBuilderTest {
     fun `R-134 5년은 스무 달마다`() {
         assertLabels(
             listOf(yearMonth(21, 12) to 0.003834f, yearMonth(23, 8) to 0.336802f, yearMonth(25, 4) to 0.670318f),
-            ChartBuilder.xLabels(ChartRange.FIVE_YEARS, d("2021-11-24"), d("2026-11-24")),
+            ChartBuilder.xLabels(ChartRange.FIVE_YEARS.months, d("2021-11-24"), d("2026-11-24")),
         )
     }
 
@@ -165,8 +165,43 @@ class ChartBuilderTest {
     fun `R-134 시작이 달의 첫날이면 넷이고 끝도 들어간다`() {
         assertLabels(
             listOf(month(8) to 0f, month(9) to 0.336957f, month(10) to 0.663043f, month(11) to 1f),
-            ChartBuilder.xLabels(ChartRange.THREE_MONTHS, d("2026-08-01"), d("2026-11-01")),
+            ChartBuilder.xLabels(ChartRange.THREE_MONTHS.months, d("2026-08-01"), d("2026-11-01")),
         )
+    }
+
+    @Test
+    fun `R-134 6개월은 해와 달, 두 달마다`() {
+        assertLabels(
+            listOf(yearMonth(26, 6) to 0.043478f, yearMonth(26, 8) to 0.375f, yearMonth(26, 10) to 0.706522f),
+            ChartBuilder.xLabels(6, d("2026-05-24"), d("2026-11-24")),
+        )
+    }
+
+    @Test
+    fun `R-134 3년은 열두 달마다`() {
+        assertLabels(
+            listOf(yearMonth(23, 12) to 0.006387f, yearMonth(24, 12) to 0.340328f, yearMonth(25, 12) to 0.673358f),
+            ChartBuilder.xLabels(36, d("2023-11-24"), d("2026-11-24")),
+        )
+    }
+
+    @Test
+    fun `R-134 6개월의 시작이 달의 첫날이면 넷이고 끝도 들어간다`() {
+        assertLabels(
+            listOf(yearMonth(26, 6) to 0f, yearMonth(26, 8) to 0.333333f, yearMonth(26, 10) to 0.666667f, yearMonth(26, 12) to 1f),
+            ChartBuilder.xLabels(6, d("2026-06-01"), d("2026-12-01")),
+        )
+    }
+
+    // R-133 ChartBuilder.startOf
+
+    @Test
+    fun `R-133 달 수로 낸 시작`() {
+        val end = d("2026-11-23")
+        assertEquals(d("2026-05-23"), ChartBuilder.startOf(6, end))
+        assertEquals(d("2023-11-23"), ChartBuilder.startOf(36, end))
+        assertEquals(d("2025-11-23"), ChartBuilder.startOf(12, end))
+        assertEquals(ChartRange.ONE_YEAR.startOf(end), ChartBuilder.startOf(12, end))
     }
 
     // R-135 noData

@@ -21,6 +21,9 @@ internal object MoodPreviewData {
 
     fun months(n: Int) = UiText(R.string.period_months, listOf(n))
     fun years(n: Int) = UiText(R.string.period_years, listOf(n))
+    fun monthsLength(n: Int) = PeriodLength(n, PeriodUnit.MONTHS)
+    fun yearsLength(n: Int) = PeriodLength(n, PeriodUnit.YEARS)
+    private fun periodText(length: PeriodLength) = if (length.unit == PeriodUnit.MONTHS) months(length.amount) else years(length.amount)
 
     fun stageText(stage: MarketStage) = UiText(
         when (stage) {
@@ -272,10 +275,10 @@ internal object MoodPreviewData {
         )
     }
 
-    // 장세의 다른 기간 카드
+    // 장세의 다른 기간 카드. 작은 차트는 그 카드의 기간(length)으로 만든다.
     fun otherRegime(
         name: UiText = broadRegime,
-        period: UiText,
+        length: PeriodLength,
         stage: MarketStage,
         score: String,
         tone: ScoreTone,
@@ -286,34 +289,37 @@ internal object MoodPreviewData {
         drop: String,
         slope: String,
         pending: UiText? = null,
-        miniChart: MiniChartUiState = regimeMini(),
-    ) = OtherPeriodCardUiState.Regime(
-        name = name,
-        periodText = UiText(R.string.regime_period_label, listOf(period)),
-        compositeScoreText = score,
-        compositeTone = tone,
-        stage = stage,
-        stageName = stageText(stage),
-        gaugePosition = gauge,
-        pendingNotice = pending,
-        miniChart = miniChart,
-        evidence = listOf(
-            UiText(R.string.regime_period_evidence, listOf(averageDays, average, period, drop)),
-            UiText(R.string.evidence_average_slope, listOf(averageDays, slopeDays, slope)),
-        ),
-    )
+        miniChart: MiniChartUiState = regimeMini(length),
+    ): OtherPeriodCardUiState.Regime {
+        val period = periodText(length)
+        return OtherPeriodCardUiState.Regime(
+            name = name,
+            periodText = UiText(R.string.regime_period_label, listOf(period)),
+            compositeScoreText = score,
+            compositeTone = tone,
+            stage = stage,
+            stageName = stageText(stage),
+            gaugePosition = gauge,
+            pendingNotice = pending,
+            miniChart = miniChart,
+            evidence = listOf(
+                UiText(R.string.regime_period_evidence, listOf(averageDays, average, period, drop)),
+                UiText(R.string.evidence_average_slope, listOf(averageDays, slopeDays, slope)),
+            ),
+        )
+    }
 
-    // 매매 판단의 다른 기간 카드
+    // 매매 판단의 다른 기간 카드. 작은 차트는 그 카드의 기간(length)으로 만든다.
     fun otherValuation(
         price: Boolean,
-        period: UiText,
+        length: PeriodLength,
         score: Int,
         stage: ValuationStage,
         notice: UiText? = null,
-        miniChart: MiniChartUiState = valuationMini(price),
+        miniChart: MiniChartUiState = valuationMini(price, length),
     ) = OtherPeriodCardUiState.Valuation(
             name = UiText(if (price) R.string.price_position_name else R.string.rate_burden_name),
-            periodText = UiText(R.string.valuation_period_label, listOf(period)),
+            periodText = UiText(R.string.valuation_period_label, listOf(periodText(length))),
             scoreText = valuationScore(price, score, stage),
             stage = stage,
             gauge = gauge(price, score),
@@ -369,20 +375,17 @@ internal object MoodPreviewData {
     fun regimeChart(range: ChartRange = ChartRange.THREE_MONTHS, name: UiText = broadRegime, start: LocalDate = fiveYearsAgo): ChartCardUiState =
         charts.regimeCard(rules, name, regimeTrail(start), range)
 
-    fun regimeMini(range: ChartRange = ChartRange.THREE_MONTHS, start: LocalDate = fiveYearsAgo): MiniChartUiState =
-        charts.regimeMini(rules, regimeTrail(start), range)
+    // 작은 차트는 범위가 아니라 그 카드의 기간(length)으로 만든다.
+    fun regimeMini(length: PeriodLength, start: LocalDate = fiveYearsAgo): MiniChartUiState =
+        charts.regimeMini(rules, regimeTrail(start), length)
 
     private fun kind(price: Boolean) = if (price) TrailChartMapper.Valuation.PRICE_POSITION else TrailChartMapper.Valuation.RATE_BURDEN
 
     fun valuationChart(price: Boolean, range: ChartRange = ChartRange.TWO_YEARS, start: LocalDate = fiveYearsAgo): ChartCardUiState =
         charts.valuationCard(rules, kind(price), valuationTrail(start), range)
 
-    fun valuationMini(
-        price: Boolean,
-        range: ChartRange = ChartRange.TWO_YEARS,
-        start: LocalDate = fiveYearsAgo,
-        length: PeriodLength = PeriodLength(1, PeriodUnit.YEARS),
-    ): MiniChartUiState = charts.valuationMini(rules, kind(price), length, valuationTrail(start), range)
+    fun valuationMini(price: Boolean, length: PeriodLength, start: LocalDate = fiveYearsAgo): MiniChartUiState =
+        charts.valuationMini(rules, kind(price), length, valuationTrail(start))
 
     // "다른 기간으로 보면" 아래의 설명
     fun otherPeriodsDescription(chartMeaningRes: Int) =
