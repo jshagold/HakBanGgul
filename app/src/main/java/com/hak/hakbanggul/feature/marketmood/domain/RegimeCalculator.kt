@@ -1,8 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -140,7 +138,7 @@ class RegimeCalculator @Inject constructor() {
         }
 
     // 현재 상태는 단계를 가르기 전에 소수 여섯 자리로 반올림한다. 경계에 꼭 걸리는 날에 계산 오차로 단계가 달라지지 않게 한다.
-    private fun compositeOf(groups: List<GroupAssessment>): Double = round(groups.sumOf { it.score * it.weight })
+    private fun compositeOf(groups: List<GroupAssessment>): Double = DecimalRounding.round(groups.sumOf { it.score * it.weight })
 
     private fun stageOf(rules: RegimeRules, score: Double): MarketStage = when {
         score >= rules.upperBoundary -> MarketStage.BULL
@@ -162,10 +160,10 @@ class RegimeCalculator @Inject constructor() {
             is ScoringRule.AboveAverage -> {
                 // 용어: 평균 괴리
                 val averageDeviation = today / close.averageAt(index, period.averageDays) - 1
-                val rounded = round(averageDeviation)
+                // 소수 여섯 자리로 반올림한 값으로 견준다(DecimalRounding).
                 val score = when {
-                    rounded >= scoring.averageBand -> 1.0
-                    rounded >= -scoring.averageBand -> 0.0
+                    DecimalRounding.roundedAtLeast(averageDeviation, scoring.averageBand) -> 1.0
+                    DecimalRounding.roundedAtLeast(averageDeviation, -scoring.averageBand) -> 0.0
                     else -> -1.0
                 }
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(averageDeviation))
@@ -174,10 +172,11 @@ class RegimeCalculator @Inject constructor() {
                 val high = close.highAt(index, period.highDays)
                 // 용어: 고점 대비 낙폭
                 val dropFromHigh = (today - high) / high
-                val decline = -round(dropFromHigh)
+                // 하락률(-낙폭)을 소수 여섯 자리로 반올림해 견준다. 하락률 ≤ a는 반올림한 낙폭 ≥ -a와 같고,
+                // HALF_UP 반올림은 부호에 대해 대칭이라 -round(낙폭) ≥ b는 round(-낙폭) ≥ b와 같다.
                 val score = when {
-                    decline <= period.shallowDrop -> 1.0
-                    decline >= period.deepDrop -> -1.0
+                    DecimalRounding.roundedAtLeast(dropFromHigh, -period.shallowDrop) -> 1.0
+                    DecimalRounding.roundedAtLeast(-dropFromHigh, period.deepDrop) -> -1.0
                     else -> 0.0
                 }
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(dropFromHigh))
@@ -185,7 +184,7 @@ class RegimeCalculator @Inject constructor() {
             ScoringRule.AverageSlope -> {
                 val slope = close.averageAt(index, period.averageDays) /
                     close.averageAt(index - period.slopeDays, period.averageDays) - 1
-                val score = if (round(slope) >= 0.0) 1.0 else -1.0
+                val score = if (DecimalRounding.roundedAtLeast(slope, 0.0)) 1.0 else -1.0
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(slope))
             }
             is ScoringRule.HighIsGood -> {
@@ -216,13 +215,5 @@ class RegimeCalculator @Inject constructor() {
         val s = series.getValue(input.series.seriesId)
         val i = s.floorIndex(day)
         return s.values[i] to s.dates[i]
-    }
-
-    // 기준과 견주기 전에 소수 여섯 자리로 반올림한다(HALF_UP).
-    private fun round(value: Double): Double =
-        BigDecimal.valueOf(value).setScale(DECIMALS, RoundingMode.HALF_UP).toDouble()
-
-    private companion object {
-        const val DECIMALS = 6
     }
 }

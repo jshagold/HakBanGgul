@@ -52,7 +52,9 @@ class RefreshMarketDataUseCase @Inject constructor(
         val rules = rulesRepository.observe().first()
         val stored = marketDataRepository.observeStored().first().values
         // 이번에 받을 ETF: 최신이 아닌 대상의 종가 시리즈. targets() 순서라 전체 시장이 맨 앞이다.
-        val staleIds = freshness.staleTargets(rules, stored, marketDataRepository.getFetchedAt(), now).map { it.closeSeries.seriesId }
+        // 받은 기간을 읽지 못하면(빈 맵) 모든 ETF가 최신이 아니다.
+        val staleIds = freshness.staleTargets(rules, stored, marketDataRepository.getFetchedAt(), marketDataRepository.getFetchedYears(), now)
+            .map { it.closeSeries.seriesId }
         listener.onEtfsDecided(staleIds)
 
         // 시리즈마다 받는 때의 미국 동부 시간 날짜에서 그 시리즈의 받는 기간(해)을 뺀 날부터 받는다. 받지 않는 ETF는 넣지 않는다.
@@ -164,6 +166,9 @@ class RefreshMarketDataUseCase @Inject constructor(
     ) {
         private val mutex = Mutex()
         private val kindById = rules.fetchYearsBySeries().keys.associate { it.seriesId to it.kind }
+
+        // 시리즈마다 요청한 기간(규칙의 받는 기간). 출처가 그보다 짧게 주어도 이것을 받은 기간으로 적는다.
+        private val requestedYears = rules.fetchYearsBySeries().entries.associate { (series, years) -> series.seriesId to years }
         private val errors = mutableListOf<DataFetchError>()
         private var skipped = false
         private var saveFailed = false
@@ -220,7 +225,7 @@ class RefreshMarketDataUseCase @Inject constructor(
 
         private suspend fun save(values: Map<String, List<DailyValue>>, fetchedAt: Instant): Boolean =
             try {
-                marketDataRepository.save(values, fetchedAt)
+                marketDataRepository.save(values, fetchedAt, values.keys.mapNotNull { id -> requestedYears[id]?.let { id to it } }.toMap())
                 true
             } catch (e: IOException) {
                 saveFailed = true

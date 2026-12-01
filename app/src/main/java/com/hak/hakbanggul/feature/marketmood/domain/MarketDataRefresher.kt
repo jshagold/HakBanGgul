@@ -147,9 +147,11 @@ class MarketDataRefresher @Inject constructor(
                 val stored = marketDataRepository.observeStored().first()
                 val rules = rulesRepository.observe().first()
                 val fetchedAt = marketDataRepository.getFetchedAt()
-                // 받아 둔 종가가 없는 대상도 최신이 아니다.
-                val staleEtf = freshness.staleTargets(rules, stored.values, fetchedAt, now).isNotEmpty()
-                mood == null || staleEtf || isOver(freshness.fredFetchedAt(rules, fetchedAt), now, STALE_AFTER)
+                val fetchedYears = marketDataRepository.getFetchedYears()
+                // 받아 둔 종가가 없는 대상과 받은 기간이 짧은 대상도 최신이 아니다.
+                val staleEtf = freshness.staleTargets(rules, stored.values, fetchedAt, fetchedYears, now).isNotEmpty()
+                mood == null || staleEtf || isOver(freshness.fredFetchedAt(rules, fetchedAt), now, STALE_AFTER) ||
+                    freshness.hasShortFredSeries(rules, fetchedYears)
             }
             RefreshCondition.WHEN_KEYS_AVAILABLE -> true
             RefreshCondition.WHEN_NOT_RECENTLY_STARTED -> {

@@ -148,7 +148,7 @@ class MarketDataRepositoryImplTest {
             row("QQQ", "2026-11-20", 100.0),
         )
 
-        repository.save(mapOf("SPY" to listOf(value("2026-11-20", 101.0), value("2026-11-23", 102.0))), Instant.parse("2026-11-24T01:00:00Z"))
+        repository.save(mapOf("SPY" to listOf(value("2026-11-20", 101.0), value("2026-11-23", 102.0))), Instant.parse("2026-11-24T01:00:00Z"), emptyMap())
 
         assertEquals(
             listOf(row("SPY", "2026-11-20", 101.0), row("SPY", "2026-11-23", 102.0)),
@@ -169,6 +169,7 @@ class MarketDataRepositoryImplTest {
                 "QQQ" to listOf(value("2026-11-23", 103.0)),
             ),
             Instant.parse("2026-11-24T01:00:00Z"),
+            emptyMap(),
         )
 
         assertEquals(1, runner.runCalls)
@@ -185,7 +186,7 @@ class MarketDataRepositoryImplTest {
 
     @Test
     fun `R-109 저장한 받은 때를 읽고 다른 때의 행은 들지 않는다`() = runTest {
-        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0)), "QQQ" to listOf(value("2026-11-23", 103.0))), t0100)
+        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0)), "QQQ" to listOf(value("2026-11-23", 103.0))), t0100, emptyMap())
         stampDao.stamps.update {
             it + mapOf(
                 "market_mood_refresh_started" to 1L,
@@ -200,15 +201,15 @@ class MarketDataRepositoryImplTest {
 
     @Test
     fun `R-109 같은 시리즈를 다시 저장하면 그 시리즈의 받은 때가 바뀐다`() = runTest {
-        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0)), "QQQ" to listOf(value("2026-11-23", 103.0))), t0100)
-        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0))), t0105)
+        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0)), "QQQ" to listOf(value("2026-11-23", 103.0))), t0100, emptyMap())
+        repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0))), t0105, emptyMap())
 
         assertEquals(mapOf("SPY" to t0105, "QQQ" to t0100), repository.getFetchedAt())
     }
 
     @Test
     fun `R-109 받은 때를 읽다가 예외가 나면 예외 없이 빈 맵`() = runTest {
-        repository.save(spy, t0100)
+        repository.save(spy, t0100, emptyMap())
         stampDao.failOnGetByPrefix = true
 
         assertEquals(emptyMap<String, Instant>(), repository.getFetchedAt())
@@ -217,7 +218,7 @@ class MarketDataRepositoryImplTest {
     @Test
     fun `R-48 받은 때의 행만 바뀌거나 세 때를 적어도 받아 둔 값의 Flow는 새 값을 내보내지 않는다`() = runTest {
         stampDao.stamps.value = mapOf("market_mood_refresh" to 1L)
-        repository.save(spy, t0100)
+        repository.save(spy, t0100, emptyMap())
         val received = mutableListOf<StoredMarketData>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.observeStored().toList(received) }
         assertEquals(listOf(StoredMarketData(mapOf("SPY" to listOf(value("2026-11-23", 102.0))))), received)
@@ -234,7 +235,7 @@ class MarketDataRepositoryImplTest {
     fun `R-55 트랜잭션이 예외를 던지면 IOException이 난다`() = runTest {
         runner.failure = IllegalStateException("트랜잭션 실패")
         try {
-            repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0))), t0100)
+            repository.save(mapOf("SPY" to listOf(value("2026-11-23", 102.0))), t0100, emptyMap())
             fail("IOException이 나야 한다")
         } catch (e: IOException) {
             // 기대한 대로
@@ -294,7 +295,7 @@ class MarketDataRepositoryImplTest {
 
     @Test
     fun `R-62 시작한 때를 적어도 받은 때는 그대로다`() = runTest {
-        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"))
+        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"), emptyMap())
         repository.saveStamp(RefreshStamp.STARTED, t0100)
 
         assertEquals(mapOf("SPY" to Instant.parse("2026-11-24T00:00:00Z")), repository.getFetchedAt())
@@ -304,14 +305,14 @@ class MarketDataRepositoryImplTest {
     @Test
     fun `R-62 저장해도 시작한 때는 그대로다`() = runTest {
         repository.saveStamp(RefreshStamp.STARTED, t0100)
-        repository.save(spy, Instant.parse("2026-11-24T02:00:00Z"))
+        repository.save(spy, Instant.parse("2026-11-24T02:00:00Z"), emptyMap())
 
         assertEquals(t0100, repository.getStamp(RefreshStamp.STARTED))
     }
 
     @Test
     fun `R-62 시작한 때를 적어도 observeStored가 더 내보내지 않는다`() = runTest {
-        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"))
+        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"), emptyMap())
         val received = mutableListOf<StoredMarketData>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.observeStored().toList(received) }
         assertEquals(1, received.size)
@@ -391,7 +392,7 @@ class MarketDataRepositoryImplTest {
 
     @Test
     fun `R-103 세 때를 적어도 받아 둔 값의 Flow는 새 값을 내보내지 않는다`() = runTest {
-        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"))
+        repository.save(spy, Instant.parse("2026-11-24T00:00:00Z"), emptyMap())
         val received = mutableListOf<StoredMarketData>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.observeStored().toList(received) }
         assertEquals(1, received.size)
@@ -399,6 +400,88 @@ class MarketDataRepositoryImplTest {
         repository.saveStamp(RefreshStamp.STARTED, t0100)
         repository.saveStamp(RefreshStamp.TWELVE_DATA_REQUESTED, t0101)
         repository.saveStamp(RefreshStamp.FINISHED, t0102)
+
+        assertEquals(1, received.size)
+    }
+
+    // 버전업-006: 받은 기간 (R-48, R-55, R-56, R-109, R-143, P-75)
+
+    private val dfii10 = mapOf("DFII10" to listOf(value("2026-11-23", 2.0)))
+
+    @Test
+    fun `R-143 R-48 R-55 받은 기간을 값, 받은 때와 같은 트랜잭션 안에서 적고 읽는다`() = runTest {
+        repository.save(spy + dfii10, t0100, mapOf("SPY" to 14, "DFII10" to 11))
+
+        assertEquals(1, runner.runCalls)
+        assertTrue(calls.all { it.second })
+        assertEquals(14L, stampDao.stamps.value["market_mood_fetch_years:SPY"])
+        assertEquals(11L, stampDao.stamps.value["market_mood_fetch_years:DFII10"])
+        assertEquals(mapOf("SPY" to 14, "DFII10" to 11), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-143 다시 적으면 그 시리즈의 받은 기간만 바뀐다`() = runTest {
+        repository.save(spy + dfii10, t0100, mapOf("SPY" to 14, "DFII10" to 11))
+        repository.save(spy, t0100, mapOf("SPY" to 6))
+
+        assertEquals(mapOf("SPY" to 6, "DFII10" to 11), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-143 받은 기간에 없는 시리즈는 받은 기간이 그대로다`() = runTest {
+        repository.save(spy, t0100, mapOf("SPY" to 14))
+        repository.save(spy + mapOf("QQQ" to listOf(value("2026-11-23", 103.0))), t0100, mapOf("QQQ" to 14))
+
+        assertEquals(mapOf("SPY" to 14, "QQQ" to 14), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-109 R-143 받은 때와 받은 기간의 행이 섞이지 않는다`() = runTest {
+        repository.save(spy, t0100, mapOf("SPY" to 14))
+        stampDao.stamps.update {
+            it + mapOf(
+                "market_mood_refresh_started" to 1L,
+                "market_mood_refresh_finished" to 2L,
+                "twelve_data_last_request" to 3L,
+                "market_mood_refresh" to 4L,
+            )
+        }
+
+        assertEquals(mapOf("SPY" to t0100), repository.getFetchedAt())
+        assertEquals(mapOf("SPY" to 14), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-56 P-75 받은 기간을 읽다가 예외가 나면 예외 없이 빈 맵`() = runTest {
+        repository.save(spy, t0100, mapOf("SPY" to 14))
+        stampDao.failOnGetByPrefix = true
+
+        assertEquals(emptyMap<String, Int>(), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-55 트랜잭션이 예외를 던지면 IOException이고 받은 기간은 적히지 않는다`() = runTest {
+        runner.failure = IllegalStateException("트랜잭션 실패")
+        try {
+            repository.save(spy, t0100, mapOf("SPY" to 14))
+            fail("IOException이 나야 한다")
+        } catch (e: IOException) {
+            // 기대한 대로
+        }
+        assertNull(stampDao.stamps.value["market_mood_fetch_years:SPY"])
+        runner.failure = null
+        assertEquals(emptyMap<String, Int>(), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-48 받은 기간의 행만 바뀌면 받아 둔 값의 Flow는 새 값을 내보내지 않는다`() = runTest {
+        repository.save(spy, t0100, mapOf("SPY" to 14))
+        val received = mutableListOf<StoredMarketData>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.observeStored().toList(received) }
+        assertEquals(1, received.size)
+
+        stampDao.upsert(SyncStampEntity("market_mood_fetch_years:SPY", 6L))
+        stampDao.upsert(SyncStampEntity("market_mood_fetch_years:QQQ", 14L))
 
         assertEquals(1, received.size)
     }

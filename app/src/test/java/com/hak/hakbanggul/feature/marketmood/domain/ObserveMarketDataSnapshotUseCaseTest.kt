@@ -101,11 +101,11 @@ class ObserveMarketDataSnapshotUseCaseTest {
         assertEquals(1, received.size)
 
         val spy = repository.stored.value.values.getValue("SPY")
-        repository.save(mapOf("SPY" to spy.dropLast(1) + DailyValue(date("2026-11-23"), 99.0)), at)
+        repository.save(mapOf("SPY" to spy.dropLast(1) + DailyValue(date("2026-11-23"), 99.0)), at, emptyMap())
         runCurrent()
         assertEquals(2, received.size)
 
-        repository.save(mapOf("SPY" to repository.stored.value.values.getValue("SPY")), at.plusSeconds(60))
+        repository.save(mapOf("SPY" to repository.stored.value.values.getValue("SPY")), at.plusSeconds(60), emptyMap())
         runCurrent()
         assertEquals(2, received.size)
     }

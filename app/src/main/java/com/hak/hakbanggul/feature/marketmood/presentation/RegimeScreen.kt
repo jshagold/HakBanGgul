@@ -119,7 +119,7 @@ private fun broadRegimeDetail(range: ChartRange) = RegimeDetailUiState(
     otherPeriods = broadOthers(halfPending = false),
 )
 
-// 근거 줄의 ›는 콜백을 넘긴 다 만든 모습이다(이 변경의 앱은 콜백이 없어 ›가 없다).
+// 근거 줄의 ›는 콜백을 넘긴 모습이다.
 @Preview(name = "전체 장세 화면 + 지나온 흐름 (3개월로 열림, 근거 줄을 누르면 항목 상세)", widthDp = 390, heightDp = 2400)
 @Composable
 private fun RegimeDetailPreview() = Preview(broadRegimeDetail(ChartRange.THREE_MONTHS), onOpenItem = {})

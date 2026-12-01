@@ -78,7 +78,7 @@ private fun Preview(state: RateBurdenDetailUiState, onOpenItem: ((ItemLink) -> U
     HakBanGgulTheme { RateBurdenContent(DetailUiState.Shown(state), onBack = {}, onRangeSelected = {}, onOpenItem = onOpenItem) }
 }
 
-// 근거 줄의 ›는 콜백을 넘긴 다 만든 모습이다(이 변경의 앱은 콜백이 없어 ›가 없다).
+// 근거 줄의 ›는 콜백을 넘긴 모습이다.
 @Preview(name = "금리 부담 화면 + 지나온 흐름 (근거 줄마다 항목 상세)", widthDp = 390, heightDp = 1950)
 @Composable
 private fun RateDetailPreview() = Preview(

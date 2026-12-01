@@ -188,14 +188,14 @@ class RefreshMarketDataUseCaseTest {
         val calls = repository.fetchCalls.sortedBy { it.source.ordinal }
         assertEquals(listOf(TWELVE_DATA, FRED), calls.map { it.source })
         assertEquals(
-            listOf("SPY", "QQQ", "SMH", "XLK").map { it to date("2017-11-23") },
+            listOf("SPY", "QQQ", "SMH", "XLK").map { it to date("2012-11-23") },
             calls[0].requests,
         )
         assertEquals(
             mapOf(
                 YIELD_CURVE to date("2020-11-23"),
                 HIGH_YIELD to date("2020-11-23"),
-                "DFII10" to date("2020-11-23"),
+                "DFII10" to date("2015-11-23"),
                 "DGS10" to date("2020-11-23"),
                 "DFF" to date("2020-11-23"),
                 "CPIAUCSL" to date("2020-11-23"),
@@ -715,7 +715,7 @@ class RefreshMarketDataUseCaseTest {
 
         assertEquals(listOf(listOf("SMH", "XLK") to 0L), twelveDataSent().map { it.ids to it.at })
         val call = repository.fetchCalls.single { it.source == TWELVE_DATA }
-        assertEquals(listOf("SMH" to date("2017-11-23"), "XLK" to date("2017-11-23")), call.requests)
+        assertEquals(listOf("SMH" to date("2012-11-23"), "XLK" to date("2012-11-23")), call.requests)
     }
 
     @Test
@@ -766,10 +766,60 @@ class RefreshMarketDataUseCaseTest {
         repository.setStored(dataA(), startedAt.minusSeconds(3600))
         repository.setFetchedAt(listOf("SPY", "QQQ"), Instant.parse("2026-11-24T00:59:00Z"))
         repository.setFetchedAt(listOf("SMH", "XLK"), Instant.parse("2026-11-22T21:30:00Z"))
+        // SMH, XLK는 지난 버전에서 받아 받은 기간이 없다.
+        repository.setFetchedYears(listOf("SMH", "XLK"), null)
 
         useCase(twoBatches)()
 
         assertEquals(listOf(listOf("SMH", "XLK")), twelveDataSent().map { it.ids })
+    }
+
+    // 버전업-006 단위 1: 받은 기간
+
+    private val fredYears = mapOf(YIELD_CURVE to 6, HIGH_YIELD to 6, "DFII10" to 11, "DGS10" to 6, "DFF" to 6, "CPIAUCSL" to 6)
+
+    @Test
+    fun `R-143 P-75 저장할 때 요청한 기간을 받은 기간으로 넘긴다`() = runTest {
+        useCase()()
+
+        val fredSave = repository.saveCalls.single { YIELD_CURVE in it.values }
+        assertEquals(fredYears, fredSave.fetchedYears)
+        val etfSave = repository.saveCalls.single { "SPY" in it.values }
+        // 출처가 약 2년치만 주어도 요청한 14년을 적는다.
+        assertEquals(etfSave.values.keys.associateWith { 14 }, etfSave.fetchedYears)
+        assertEquals(etfs.associateWith { 14 } + fredYears, repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-143 R-43 받지 못한 묶음의 받은 기간은 그대로 없다`() = runTest {
+        repository.setStored(dataA(), Instant.parse("2026-11-23T20:00:00Z"))
+        repository.fetchedYears.clear()
+        answer(secondBatch = failure(DataFetchError.NO_CONNECTION))
+
+        useCase(twoBatches)()
+
+        assertEquals(mapOf("SPY" to 14, "QQQ" to 14) + fredYears, repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-143 R-43 FRED가 실패하면 FRED의 받은 기간은 없다`() = runTest {
+        repository.setStored(dataA(), Instant.parse("2026-11-23T20:00:00Z"))
+        repository.fetchedYears.clear()
+        answer(secondBatch = failure(DataFetchError.NO_CONNECTION), fred = failure(DataFetchError.NO_CONNECTION))
+
+        useCase(twoBatches)()
+
+        assertEquals(mapOf("SPY" to 14, "QQQ" to 14), repository.getFetchedYears())
+    }
+
+    @Test
+    fun `R-143 받은 기간을 읽지 못하면 ETF 넷을 모두 받는다`() = runTest {
+        storedWithStale()
+        repository.failOnReadFetchedYears = true
+
+        useCase()()
+
+        assertEquals(etfs, repository.fetchCalls.single { it.source == TWELVE_DATA }.requests.map { it.first })
     }
 
     @Test
@@ -778,13 +828,13 @@ class RefreshMarketDataUseCaseTest {
 
         useCase()()
 
-        assertEquals(listOf("SMH" to date("2017-11-23")), repository.fetchCalls.single { it.source == TWELVE_DATA }.requests)
+        assertEquals(listOf("SMH" to date("2012-11-23")), repository.fetchCalls.single { it.source == TWELVE_DATA }.requests)
         val fred = repository.fetchCalls.single { it.source == FRED }.requests
         assertEquals(
             mapOf(
                 YIELD_CURVE to date("2020-11-23"),
                 HIGH_YIELD to date("2020-11-23"),
-                "DFII10" to date("2020-11-23"),
+                "DFII10" to date("2015-11-23"),
                 "DGS10" to date("2020-11-23"),
                 "DFF" to date("2020-11-23"),
                 "CPIAUCSL" to date("2020-11-23"),

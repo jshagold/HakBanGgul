@@ -31,6 +31,8 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
 // 출처에서 받기와 받아 둔 값의 저장. 접속 주소와 키는 core/network가 맡는다.
+// sync_stamps에는 받기의 때(시작, 끝, Twelve Data에 보낸 때), 시리즈마다 받은 때(market_mood_fetched:<ID>),
+// 시리즈마다 받은 기간(market_mood_fetch_years:<ID>, 시각 칸에 해의 수)을 둔다.
 class MarketDataRepositoryImpl @Inject constructor(
     private val twelveDataApi: TwelveDataTimeSeriesApi,
     private val fredApi: FredObservationsApi,
@@ -117,14 +119,18 @@ class MarketDataRepositoryImpl @Inject constructor(
         return FetchResult.Success(results.filterIsInstance<FetchResult.Success>().flatMap { it.values.entries }.associate { it.toPair() })
     }
 
-    // 한 트랜잭션 안에서 넘긴 시리즈마다 행을 모두 지우고 새로 넣고, 그 시리즈의 받은 때를 적는다. 받아 둔 값에 덧붙이지 않는다.
-    override suspend fun save(values: Map<String, List<DailyValue>>, fetchedAt: Instant) {
+    // 한 트랜잭션 안에서 넘긴 시리즈마다 행을 모두 지우고 새로 넣고, 그 시리즈의 받은 때와 (fetchedYears에 있으면) 받은 기간을 적는다.
+    // 받아 둔 값에 덧붙이지 않는다.
+    override suspend fun save(values: Map<String, List<DailyValue>>, fetchedAt: Instant, fetchedYears: Map<String, Int>) {
         try {
             transactionRunner.run {
                 values.forEach { (seriesId, list) ->
                     dailyValueDao.deleteBySeries(seriesId)
                     dailyValueDao.insertAll(list.map { DailyValueEntity(seriesId, it.date.toString(), it.value) })
                     syncStampDao.upsert(SyncStampEntity(FETCHED_STAMP_PREFIX + seriesId, fetchedAt.toEpochMilli()))
+                    fetchedYears[seriesId]?.let { years ->
+                        syncStampDao.upsert(SyncStampEntity(FETCH_YEARS_STAMP_PREFIX + seriesId, years.toLong()))
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -141,6 +147,17 @@ class MarketDataRepositoryImpl @Inject constructor(
         try {
             syncStampDao.getByPrefix(FETCHED_STAMP_PREFIX)
                 .associate { it.name.removePrefix(FETCHED_STAMP_PREFIX) to Instant.ofEpochMilli(it.timestampMillis) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+
+    // 받은 기간의 행만 읽는다. 받은 때와 다른 때의 행은 이름의 앞부분이 달라 들지 않는다.
+    override suspend fun getFetchedYears(): Map<String, Int> =
+        try {
+            syncStampDao.getByPrefix(FETCH_YEARS_STAMP_PREFIX)
+                .associate { it.name.removePrefix(FETCH_YEARS_STAMP_PREFIX) to it.timestampMillis.toInt() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -199,6 +216,10 @@ class MarketDataRepositoryImpl @Inject constructor(
         // 시리즈마다 마지막으로 받은 때의 이름 앞부분. 뒤에 시리즈 ID가 붙는다.
         // 3.0.0의 성공한 때의 행(market_mood_refresh)은 지우지도 읽지도 쓰지도 않는다.
         const val FETCHED_STAMP_PREFIX = "market_mood_fetched:"
+
+        // 시리즈마다 받은 기간의 이름 앞부분. 뒤에 시리즈 ID가 붙고, 시각 칸에 해의 수를 담는다.
+        // 받은 때의 앞부분(market_mood_fetched:)으로 시작하지 않아 받은 때를 읽을 때 섞이지 않는다.
+        const val FETCH_YEARS_STAMP_PREFIX = "market_mood_fetch_years:"
 
         // 마지막으로 받기를 시작한 때의 이름(앱을 바꿔도 남는다)
         const val REFRESH_STARTED_STAMP = "market_mood_refresh_started"

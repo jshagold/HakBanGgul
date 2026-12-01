@@ -1,54 +1,49 @@
-기능: 항목 차트
-변경: 신규 개발 (CS-006)
+기능: 시장 분위기
+변경: 버전업-006 (CS-007)
 
 ## DECISION
 
-### D-01 (전달 1) 작은 차트의 가는 선 굵기
-단위 1. 지시는 THIN을 "1.5(차트 카드의 평균 선)"로만 적었다. 차트 카드와 작은 차트가 같은 그리기 함수를 쓰므로 THIN은 둘 다 테마의 가는 선 굵기 1.5로 두었다(작은 차트의 NORMAL도 1.5라 작은 차트에서는 둘이 같다). 지금 작은 차트에는 THIN 선이 없어 보이는 것은 바뀌지 않는다. 선 모양 값(NORMAL·THIN 굵기, 점선 모양의 선과 틈, 마지막 점, 달마다의 점)은 `ChartLineStyle` 하나로 묶어 그리기 함수에 넘기고, 차트 카드와 작은 차트는 NORMAL 굵기만 다르게 넘긴다. 시장 분위기의 차트가 바뀌지 않게 하는 것이 "1. 개요"의 조건이라 기본값과 그리는 순서 밖의 것은 건드리지 않았다.
+### D-01 (전달 1) save를 직접 부르던 있던 테스트에 넘기는 받은 기간
+단위 1. MarketDataRepositoryImplTest, ObserveMarketDataSnapshotUseCaseTest, ObserveMarketOverviewUseCaseTest의 있던 `save` 호출에는 받은 기간으로 빈 맵을 넘겼다. 예를 들어 MarketDataRepositoryImplTest의 R-55는 upsert가 2번(받은 때 둘)인지를 보는데, 받은 기간을 넘기면 upsert가 늘어 테스트의 뜻이 바뀐다. 빈 맵이면 받은 기간의 행을 적지 않아 있던 기대 값이 그대로 맞는다. 받은 기간을 적는 것은 새 테스트로 따로 본다.
 
-### D-02 (전달 1) 색 있는 범례 점선의 색
-단위 1. 범례의 점선(REFERENCE)에 color가 있으면 선의 색(`AppColors.line`)으로 그린다. 그래서 범례의 200일 평균 점선은 선과 같은 `#9A6A00`이다(시안 `Item-SPY`의 범례와 같음).
+### D-02 (전달 1) 시작 날짜를 기대하던 셋째 있던 테스트
+단위 1. 테스트 지시 R-41은 "있던 두 테스트"의 시작 날짜를 고치라고 했는데, RefreshMarketDataUseCaseTest에는 시작 날짜(ETF 2017-11-23)를 기대하는 테스트가 하나 더 있었다("R-110 SMH, XLK만 최신이 아니면 Twelve Data는 SMH, XLK 하나를 0초에 보낸다"). 지시의 "RefreshMarketDataUseCaseTest의 시작 날짜 기대 값(ETF 2017-11-23 → 2012-11-23, DFII10 2020-11-23 → 2015-11-23)은 요구사항이 바뀐 것이라 새 값으로 고친다"에 드는 것으로 보고 이 테스트의 시작 날짜도 2012-11-23으로 고쳤다. 다른 기대 값(보낸 묶음과 때)은 고치지 않았다.
 
-### D-03 (전달 1) 물가의 마지막 달 뒤를 버리는 단위
-단위 2. 물가는 날짜가 아니라 달로 마지막 달(inflationMonth) 뒤를 버린다. 같은 달에 값이 둘(2026-09-01, 2026-09-15)이어도 그 달 1일보다 늦은 날짜라는 이유로 버리지 않고, InflationRates와 같은 "같은 달이면 날짜순 앞의 것" 규칙을 먼저 따른다. 시장 분위기와 같은 숫자가 나와야 한다는 "1. 개요"에 맞춘 것이다.
+### D-03 (전달 1) 가짜 저장소의 받은 기간
+단위 1. FakeMarketDataRepository의 `setStored`와 `setFetchedAt`은 받은 기간 칸(기본값 `FULL_YEARS` = 14)을 더해 받은 때와 함께 받은 기간을 적는다. `setStored`는 받은 때와 함께 받은 기간도 비운 뒤 다시 적는다. 받은 기간만 정하는 `setFetchedYears(seriesIds, years)`(null이면 지움)와 읽지 못하는 때를 켜는 `failOnReadFetchedYears`를 두었다. 있던 테스트 "받다가 앱이 꺼져 첫 묶음만 저장된 뒤 다시 받으면 남은 SMH, XLK만 받는다"는 지시대로 SMH, XLK의 받은 기간을 지우는 한 줄을 더했다(기대 값은 그대로).
 
-### D-04 (전달 1) ItemLabels의 모양
-단위 3. ItemLabels는 항목 하나의 문구를 `ItemTexts`(위쪽 줄의 이름과 옆 글, 단위, 차트 카드 작은 글, 숫자 설명 셋, 범례, 말풍선의 줄 이름, FRED 덧붙임 여부)로 돌려주고, 지금 값 아래 한 줄은 지금 값이 있어야 해서 `description(kind, current)`로 따로 낸다. 채권 신호의 시리즈 ID 둘(`T10Y2Y`, `BAMLH0A0HYM2`)은 지시대로 시리즈 ID로 고르며 ItemLabels 안의 상수로 두었다. 시리즈 ID는 맞지만 점수 기준의 종류가 다르면(예: T10Y2Y가 LowIsGood) 문구를 끼울 수 없어 null(찾지 못한 항목)로 본다.
+### D-04 (전달 1) "같은 Given에서 FRED가 실패하면"의 Given
+단위 1. 테스트 지시 R-143, R-43의 둘째 경우("같은 Given에서 FRED가 실패하면 FRED 여섯의 받은 기간은 없다")는 둘째 묶음도 실패하는 같은 Given에 FRED 실패를 더한 것으로 썼다. 그래서 받은 기간은 SPY·QQQ 14만 남는다.
 
-### D-05 (전달 1) ETF 문구의 평균 대비 기준을 찾는 곳
-단위 3. {2}(평균 대비 기준)는 장세 묶음들의 항목 가운데 점수 기준이 AboveAverage인 첫 항목의 averageBand다. 규칙에 그런 항목이 없으면 문구를 만들 수 없어 ItemLabels가 null을 돌려준다(화면은 BackToMain).
+### D-05 (전달 1) 받은 기간의 행을 읽는 법
+단위 1. `getFetchedYears`는 `market_mood_fetch_years:` 행의 시각 칸(Long)을 `toInt()`로 바꿔 해로 낸다. 적을 때는 해를 그대로 Long으로 넣는다.
 
-### D-06 (전달 1) 문구 리소스의 모양
-단위 3. 하이일드 스프레드의 값 없음 까닭 줄은 덧붙임을 붙인 문장 전체를 따로 둔 리소스(`item_no_data_from_fred`)로 했다. strings.xml에서는 글 앞의 빈칸이 지워져 " FRED가 …"를 따로 두면 띄어쓰기가 사라지기 때문이다. 글 안의 %는 끼울 값이 없는 문구도 모두 `%%`로 적었다. 화면의 글은 UiText로 늘 끼우기(format)를 거쳐 풀리기 때문이다. 세로 숫자의 글은 시장 분위기와 같이 `chart_axis_value`에 `axisLabel`의 글을 끼운 UiText다.
+### D-06 (전달 1) 누적합을 쓰지 않는 때를 하나 더 둠
+단위 2. DailySeries는 지시의 조건(절댓값 1,000,000 이상인 값이 있음)에 더해, 값 수 × 10^6 × 10^9이 Long의 최댓값 이상이면(값이 약 9,200개 넘게 백만 가까이일 때) 누적합이 넘칠 수 있어 쓰지 않고 차례대로 더한다. 숫자가 아닌 값(NaN)이 있는 시리즈도 `abs(값) < 1,000,000`이 거짓이라 누적합을 쓰지 않는다. 지금 받는 값에서는 언제나 누적합을 쓴다.
 
-### D-07 (전달 1) 세로 눈금 간격을 찾는 법
-단위 3. axisOf의 간격은 10^(floor(log10((max-min)/4)) - 1)부터 10^k × {1, 2, 2.5, 5}를 차례로 보며 (max-min)/4 이상인 첫 값으로 정한다. 가운데 눈금은 (min+max)/2를 BigDecimal(DECIMAL64)로 간격으로 나눈 몫을 사사오입해 다시 곱한다. 소수 오차 없이 지시의 예(700·750·800, -0.5·0·0.5 등)가 나온다.
+### D-07 (전달 1) 괴리를 내는 곳의 값
+단위 2. ValuationCalculator의 괴리는 `series.values[i] / series.averageAt(i, days) - 1`로 기준 날짜까지의 날(i = 0…기준 날짜의 위치)만 낸다. 기준 날짜까지 자른 값의 사본과 `series.values`는 그 날들에서 같다. 사본은 순위와 위치 계산에 그대로 쓴다.
 
-### D-08 (전달 1) 화면 상태를 만드는 디스패처
-단위 3. ItemDetailViewModel은 시장 분위기의 상세 화면 ViewModel과 같이 세 흐름을 합쳐 바로 stateIn한다(화면 상태 만들기를 따로 계산용 디스패처로 옮기지 않음). 값의 흐름 계산은 ObserveItemTrailUseCase가 계산용 디스패처에서 하므로, ViewModel에 남는 일은 고른 범위로 자르고 자리를 내는 것뿐이다.
+### D-08 (전달 1) 참조 계산을 옮긴 모양
+단위 2. 참조 계산 셋(ReferenceRegimeCalculator, ReferenceValuationCalculator, ReferenceDailySeries)은 앱 코드를 고치기 전에 옮겼고, 클래스 이름과 서로 부르는 이름만 바꿨다. 테스트 쪽이라 Hilt가 필요 없어 `@Inject constructor()`를 뺐고, 맨 위에 참조 계산이라는 주석 두 줄을 더했다. 계산 코드는 한 글자도 바꾸지 않았다.
 
-### D-09 (전달 1) R-34 "받기 전에는 Undecided" 테스트의 모양
-단위 3. "본문이나 값의 흐름을 받기 전"은 값의 흐름을 내는 디스패처를 붙잡아(HeldDispatcher) 확인했다. 첫 화면의 본문(ObserveMoodStatusUseCase)은 키·한 벌·받기 상태가 모두 곧바로 값을 내는 흐름이라, 시장 분위기의 코드를 바꾸지 않고는 붙잡을 수 없다. 지시의 "또는"의 한쪽으로 확인한 것이며, 붙잡은 것을 놓으면 Shown이 되는 것까지 본다.
+### D-09 (전달 1) 시간 재기
+단위 2. 지시의 "시간을 재는 데이터"(CalcTestData.timingData)로 `MarketOverviewCalculator.assess(기본 규칙, 값들)`를 쟀다. 앱 코드를 고치기 전과 고친 뒤에 같은 방법으로 쟀다.
+- 잰 방법: JVM 단위 테스트 하나로 잼(Gradle 테스트 JVM, 최대 힙 512MB). 한 번 계산한 뒤 다섯 번 더 돌려 데우고, 이어서 열 번을 `System.nanoTime`으로 재어 평균을 냄. JVM을 따로 띄워 두 번 쟀다. 재는 코드는 자동 테스트로 두지 않고 잰 뒤 지웠다.
+- 잰 기계: Windows 11, Intel Core i7-12700(논리 코어 20), 메모리 32GB, OpenJDK 25.0.4. 휴대전화가 아니라 개발 PC라 값 자체보다 고치기 전과 뒤의 비가 뜻이 있다.
+- 결과(두 번 잰 평균, 괄호는 각 번)
+  - 9년 크기, 지금 코드: 58.7ms (57.7, 59.7)
+  - 14년 크기, 지금 코드: 102.6ms (104.1, 101.0)
+  - 14년 크기, 고친 뒤: 52.0ms (52.2, 51.8)
+  - (참고) 9년 크기, 고친 뒤: 38.4ms (38.4, 38.3)
+- 고친 뒤의 14년 크기가 지금 코드의 14년 크기보다 약 절반이고, 지금 코드의 9년 크기보다도 빠르다. 느려진 것은 없다.
 
-### D-10 (전달 1) 지금 값 카드의 위 줄 배치
-단위 4. 시안의 위 줄은 양 끝 맞춤(space-between)에 사이 12다. "지금 값"에 남는 폭을 주고(weight) 오른쪽에 12를 비워, 날짜 글이 길어져도 두 글 사이가 12보다 좁아지지 않게 했다. 두 글은 바닥선을 맞춘다. 단위는 큰 숫자와 한 글 안에서 앞에 한 칸을 띄워 15 Medium textMuted로 그린다(시안과 같음).
-
-### D-11 (전달 1) 화면의 Undecided와 BackToMain
-단위 4. Undecided와 BackToMain은 위쪽 줄 없이 화면 바탕(`background`)만 칠한다. BackToMain에서는 onReturnToMain을 한 번 부른다.
-
-### D-12 (전달 1) 항목 상세의 이동 경로
-단위 4. `Routes.item`은 시리즈 ID와 범위 이름을 경로의 칸에 넣을 때 `Uri.encode`를 거친다(지금의 ID는 영문과 숫자뿐이라 바뀌는 글자는 없다). 근거 줄의 콜백은 AppNavHost의 `openItem`이 ItemLink에서 두 값을 꺼내 `Routes.item`으로 경로를 만들고 launchSingleTop으로 쌓는다.
-
-### D-13 (전달 1) 미리보기 상태를 만드는 법
-단위 4. ItemPreviewData는 기본 규칙과 손으로 만든 값(물결 모양의 흐름. 하이일드 스프레드는 최근 3년치만)을 실제 ItemTrailCalculator와 ItemChartMapper에 넣어 만든다. 그래서 미리보기의 선, 세로 숫자, 값 없음이 앱과 같은 규칙으로 그려진다. 숫자는 시안과 다르다(예시). 짚은 모습은 `TouchedChartCard`를 쓰도록 화면 그리기 함수에 미리보기용 `touchedAt`을 두었다.
+### D-10 (전달 1) 데이터 S의 "n번째 날"
+단위 2. 테스트 지시의 "n번째 날"은 데이터 S의 앞에서 n개 종가(2026-11-02부터의 평일 n개)로 `assess`한 것으로 썼다. 채권 신호(`T10Y2Y`, `BAMLH0A0HYM2`)는 37일 모두 넘긴다(장세 계산은 그날이나 그 전의 값을 쓴다).
 
 ## BACKLOG
 
-### D-14 (전달 1) 시장 분위기 미리보기의 낡은 주석
-`feature/marketmood/presentation`의 RegimeScreen, PricePositionScreen, RateBurdenScreen 미리보기 위 주석 "(이 변경의 앱은 콜백이 없어 ›가 없다)"가 이제 틀리다(AppNavHost가 콜백을 넘긴다). 이번 변경은 시장 분위기의 코드를 바꾸지 않아 두었다. 다음에 시장 분위기를 고칠 때 지우면 좋다.
-
-### D-15 (전달 1) 숫자 글 바꾸기의 같은 코드
-`feature/itemchart/presentation/ItemTextFormatter`와 `feature/marketmood/presentation/MoodTextFormatter`가 같은 반올림·부호 규칙(소수 자리 사사오입, 부호 붙이기, 목표 퍼센트, 물가와 목표의 차이)을 따로 갖고 있다(지시 P-13대로 나눔). 규칙을 바꿀 때 두 곳을 함께 고쳐야 하므로, 공용 부분을 `core/ui`의 숫자 글 도우미로 옮기면 좋다.
+없음
 
 ## SPEC-ISSUE
 

@@ -130,7 +130,7 @@ class ObserveMarketOverviewUseCaseTest {
         val received = collect(useCase(UnconfinedTestDispatcher(testScheduler)))
         assertEquals(1, received.readies().size)
 
-        repository.save(dataA().build(), Instant.parse("2026-11-24T01:00:00Z"))
+        repository.save(dataA().build(), Instant.parse("2026-11-24T01:00:00Z"), emptyMap())
         runCurrent()
 
         assertEquals(1, received.readies().size)

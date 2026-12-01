@@ -1,8 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -52,8 +50,8 @@ class ValuationCalculator @Inject constructor() {
         // 기준 날짜 뒤의 값은 쓰지 않는다.
         val values = series.values.copyOf(asOfIndex + 1)
 
-        val shortDeviations = deviations(values, rules.shortAverageDays)
-        val longDeviations = deviations(values, rules.longAverageDays)
+        val shortDeviations = deviations(series, values.size, rules.shortAverageDays)
+        val longDeviations = deviations(series, values.size, rules.longAverageDays)
         val drawdown = series.drawdownAt(asOfIndex)
         val threeMonthReturn = values[asOfIndex] / values[threeMonthIndex] - 1
         val weightSum = rules.shortWeight + rules.longWeight
@@ -150,13 +148,12 @@ class ValuationCalculator @Inject constructor() {
     }
 
     // 날마다의 괴리 = 그날의 종가 ÷ 그날을 포함한 최근 days개 종가의 평균 - 1. 그 개수만큼의 종가가 없는 날은 NaN이다.
-    private fun deviations(closes: DoubleArray, days: Int): DoubleArray = DoubleArray(closes.size) { i ->
+    // 평균은 시리즈의 averageAt(누적합의 차)으로 낸다. count는 기준 날짜까지의 날 수라 그 뒤의 값은 쓰지 않는다.
+    private fun deviations(series: DailySeries, count: Int, days: Int): DoubleArray = DoubleArray(count) { i ->
         if (days < 1 || i + 1 < days) {
             Double.NaN
         } else {
-            var sum = 0.0
-            for (j in i - days + 1..i) sum += closes[j]
-            closes[i] / (sum / days) - 1
+            series.values[i] / series.averageAt(i, days) - 1
         }
     }
 
@@ -238,16 +235,9 @@ class ValuationCalculator @Inject constructor() {
                 }
                 sum += positions[j]
             }
-            if (complete) roundScore(sum / smoothingDays * 100) else null
+            if (complete) DecimalRounding.roundScore(sum / smoothingDays * 100) else null
         }
     }
-
-    // 소수 첫째 자리가 5 이상이면 올린다(12.5는 13). 계산 오차로 12.4999…가 되어 내려가지 않게 소수 여섯 자리로 먼저 반올림한다.
-    private fun roundScore(value: Double): Int =
-        BigDecimal.valueOf(value)
-            .setScale(SCORE_DECIMALS, RoundingMode.HALF_UP)
-            .setScale(0, RoundingMode.HALF_UP)
-            .toInt()
 
     // displayed: 점수를 낼 수 있는 첫날부터 마지막 날까지 날마다의 표시 단계(점수를 낼 수 있는 날의 순서). firstIndex: 그 첫날의 자리.
     private class Stages(val scored: ValuationStage, val displayed: List<ValuationStage>, val firstIndex: Int)
@@ -290,9 +280,5 @@ class ValuationCalculator @Inject constructor() {
         score <= rules.lowBoundary -> ValuationStage.LOW
         score >= rules.highBoundary -> ValuationStage.HIGH
         else -> ValuationStage.MIDDLE
-    }
-
-    private companion object {
-        const val SCORE_DECIMALS = 6
     }
 }

@@ -35,7 +35,7 @@ class FakeMarketDataRepository(
 
     // requests: 시리즈 ID와 그 시작 날짜. 넘어온 순서 그대로다.
     data class FetchCall(val source: DataSource, val requests: List<Pair<String, LocalDate>>)
-    data class SaveCall(val values: Map<String, List<DailyValue>>, val fetchedAt: Instant)
+    data class SaveCall(val values: Map<String, List<DailyValue>>, val fetchedAt: Instant, val fetchedYears: Map<String, Int>)
 
     override fun observeStored(): Flow<StoredMarketData> = stored
 
@@ -45,12 +45,15 @@ class FakeMarketDataRepository(
         return fetchAnswer(source, requests)
     }
 
-    override suspend fun save(values: Map<String, List<DailyValue>>, fetchedAt: Instant) {
+    override suspend fun save(values: Map<String, List<DailyValue>>, fetchedAt: Instant, fetchedYears: Map<String, Int>) {
         callOrder += "save"
-        saveCalls += SaveCall(values, fetchedAt)
+        saveCalls += SaveCall(values, fetchedAt, fetchedYears)
         if (failOnSave || failOnSaveIf(values)) throw IOException("저장 실패")
         stored.update { current -> StoredMarketData(current.values + values) }
-        values.keys.forEach { this.fetchedAt[it] = fetchedAt }
+        values.keys.forEach { id ->
+            this.fetchedAt[id] = fetchedAt
+            fetchedYears[id]?.let { this.fetchedYears[id] = it }
+        }
     }
 
     // 시리즈마다 마지막으로 받은 때. 테스트가 직접 정할 수도 있다.
@@ -61,6 +64,15 @@ class FakeMarketDataRepository(
 
     override suspend fun getFetchedAt(): Map<String, Instant> =
         if (failOnReadFetchedAt) emptyMap() else fetchedAt.toMap()
+
+    // 시리즈마다 받은 기간. 테스트가 직접 정할 수도 있다.
+    val fetchedYears = mutableMapOf<String, Int>()
+
+    // 켜면 받은 기간을 읽지 못한다(빈 맵).
+    var failOnReadFetchedYears = false
+
+    override suspend fun getFetchedYears(): Map<String, Int> =
+        if (failOnReadFetchedYears) emptyMap() else fetchedYears.toMap()
 
     // 받기의 세 때. 테스트가 직접 정할 수도 있다.
     val stamps = mutableMapOf<RefreshStamp, Instant>()
@@ -93,17 +105,37 @@ class FakeMarketDataRepository(
     // 그 때를 적은 값들, 적은 차례대로
     fun savedStamps(stamp: RefreshStamp): List<Instant> = saveStampCalls.filter { it.first == stamp }.map { it.second }
 
-    // 값을 그 데이터로 두고, 그 데이터에 든 시리즈 모두(ETF와 FRED)의 받은 때를 fetchedAt으로 둔다(null이면 비운다).
-    fun setStored(builder: MoodTestData.Builder?, fetchedAt: Instant?) {
+    // 값을 그 데이터로 두고, 그 데이터에 든 시리즈 모두(ETF와 FRED)의 받은 때를 fetchedAt으로, 받은 기간을 years로 둔다
+    // (fetchedAt이 null이면 둘 다 비운다). years의 기본값 14는 받는 기간 가운데 가장 긴 것이라 어느 시리즈든 다 받은 기간이 된다.
+    fun setStored(builder: MoodTestData.Builder?, fetchedAt: Instant?, years: Int = FULL_YEARS) {
         val values = builder?.build() ?: emptyMap()
         stored.value = StoredMarketData(values)
         this.fetchedAt.clear()
-        setFetchedAt(values.keys, fetchedAt)
+        this.fetchedYears.clear()
+        setFetchedAt(values.keys, fetchedAt, years)
     }
 
-    // 그 시리즈들의 받은 때를 at으로 둔다(null이면 지운다).
-    fun setFetchedAt(seriesIds: Collection<String>, at: Instant?) {
-        seriesIds.forEach { if (at == null) fetchedAt.remove(it) else fetchedAt[it] = at }
+    // 그 시리즈들의 받은 때를 at으로, 받은 기간을 years로 둔다(at이 null이면 둘 다 지운다).
+    fun setFetchedAt(seriesIds: Collection<String>, at: Instant?, years: Int = FULL_YEARS) {
+        seriesIds.forEach {
+            if (at == null) {
+                fetchedAt.remove(it)
+                fetchedYears.remove(it)
+            } else {
+                fetchedAt[it] = at
+                fetchedYears[it] = years
+            }
+        }
+    }
+
+    // 그 시리즈들의 받은 기간만 years로 둔다(null이면 지운다).
+    fun setFetchedYears(seriesIds: Collection<String>, years: Int?) {
+        seriesIds.forEach { if (years == null) fetchedYears.remove(it) else fetchedYears[it] = years }
+    }
+
+    companion object {
+        // 받는 기간 가운데 가장 긴 것(ETF 14년)
+        const val FULL_YEARS = 14
     }
 }
 

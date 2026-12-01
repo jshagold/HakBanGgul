@@ -121,9 +121,9 @@ class MoodRulesTest {
         assertEquals(5, v.buffer)
         assertEquals(63, v.threeMonthDays)
         assertEquals(PeriodLength(3, MONTHS), v.threeMonthLength)
-        assertEquals(9, v.priceFetchYears)
+        assertEquals(14, v.priceFetchYears)
         assertEquals(IndicatorSeries(FRED, "DFII10", SeriesKind.DAILY_VALUE), v.realYieldSeries)
-        assertEquals(6, v.realYieldFetchYears)
+        assertEquals(11, v.realYieldFetchYears)
         assertEquals(IndicatorSeries(FRED, "DGS10", SeriesKind.DAILY_VALUE), v.treasury10ySeries)
         assertEquals(IndicatorSeries(FRED, "DFF", SeriesKind.DAILY_VALUE), v.policyRateSeries)
         assertEquals(IndicatorSeries(FRED, "CPIAUCSL", SeriesKind.MONTHLY_VALUE), v.consumerPriceSeries)
@@ -143,10 +143,10 @@ class MoodRulesTest {
         val result = rules.fetchYearsBySeries().entries.map { it.key.seriesId to it.value }
         val closes = listOf("SPY", "QQQ", "SMH", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC")
         assertEquals(
-            closes.map { it to 9 } + listOf(
+            closes.map { it to 14 } + listOf(
                 "T10Y2Y" to 6,
                 "BAMLH0A0HYM2" to 6,
-                "DFII10" to 6,
+                "DFII10" to 11,
                 "DGS10" to 6,
                 "DFF" to 6,
                 "CPIAUCSL" to 6,

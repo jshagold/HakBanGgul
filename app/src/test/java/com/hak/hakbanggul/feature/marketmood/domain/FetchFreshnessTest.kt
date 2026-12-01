@@ -22,7 +22,8 @@ class FetchFreshnessTest {
         values: MoodTestData.Builder = dataA(),
         now: Instant = this.now,
         rules: MoodRules = this.rules,
-    ): List<String> = freshness.staleTargets(rules, values.build(), fetchedAt, now).map { it.closeSeries.seriesId }
+        fetchedYears: Map<String, Int> = etfs.associateWith { 14 },
+    ): List<String> = freshness.staleTargets(rules, values.build(), fetchedAt, fetchedYears, now).map { it.closeSeries.seriesId }
 
     private fun allAt(at: Instant) = etfs.associateWith { at }
 
@@ -91,5 +92,71 @@ class FetchFreshnessTest {
     fun `R-110 FRED 시리즈 하나라도 받은 때가 없으면 null`() {
         val fetchedAt = fredIds.associateWith { t("2026-11-23T23:00:00Z") } - MoodTestData.CONSUMER_PRICE
         assertNull(freshness.fredFetchedAt(rules, fetchedAt))
+    }
+
+    // 버전업-006: 받은 기간 (R-109, R-143, P-76)
+
+    private fun years(vararg pairs: Pair<String, Int>) = etfs.associateWith { 14 } + pairs
+
+    @Test
+    fun `R-143 받은 기간이 넷 모두 14면 빈 목록`() {
+        assertEquals(emptyList<String>(), stale(allAt(fresh), fetchedYears = years()))
+    }
+
+    @Test
+    fun `R-143 SPY의 받은 기간이 없거나 13이면 SPY, 15면 빈 목록`() {
+        assertEquals(listOf("SPY"), stale(allAt(fresh), fetchedYears = years() - "SPY"))
+        assertEquals(listOf("SPY"), stale(allAt(fresh), fetchedYears = years("SPY" to 13)))
+        assertEquals(emptyList<String>(), stale(allAt(fresh), fetchedYears = years("SPY" to 15)))
+    }
+
+    @Test
+    fun `R-143 받은 기간이 하나도 없거나 맵이 비면 넷 모두`() {
+        assertEquals(etfs, stale(allAt(fresh), fetchedYears = mapOf("DFII10" to 11)))
+        assertEquals(etfs, stale(allAt(fresh), fetchedYears = emptyMap()))
+    }
+
+    @Test
+    fun `P-76 규칙의 받는 기간을 줄이면 이미 받은 값은 짧지 않다`() {
+        val shorter = rules.copy(valuation = rules.valuation.copy(priceFetchYears = 10))
+        assertEquals(emptyList<String>(), stale(allAt(fresh), rules = shorter, fetchedYears = etfs.associateWith { 14 }))
+        assertEquals(emptyList<String>(), stale(allAt(fresh), rules = shorter, fetchedYears = etfs.associateWith { 10 }))
+        assertEquals(etfs, stale(allAt(fresh), rules = shorter, fetchedYears = etfs.associateWith { 9 }))
+    }
+
+    // R-20, R-143 hasShortFredSeries
+
+    private val fullFred = mapOf(
+        MoodTestData.YIELD_CURVE to 6,
+        MoodTestData.HIGH_YIELD to 6,
+        MoodTestData.REAL_YIELD to 11,
+        MoodTestData.TREASURY_10Y to 6,
+        MoodTestData.POLICY_RATE to 6,
+        MoodTestData.CONSUMER_PRICE to 6,
+    )
+
+    @Test
+    fun `R-143 FRED 여섯이 다 받은 기간이면 거짓`() {
+        assertEquals(false, freshness.hasShortFredSeries(rules, fullFred))
+    }
+
+    @Test
+    fun `R-143 DFII10만 10이면 참, 11이나 12면 거짓`() {
+        assertEquals(true, freshness.hasShortFredSeries(rules, fullFred + (MoodTestData.REAL_YIELD to 10)))
+        assertEquals(false, freshness.hasShortFredSeries(rules, fullFred + (MoodTestData.REAL_YIELD to 11)))
+        assertEquals(false, freshness.hasShortFredSeries(rules, fullFred + (MoodTestData.REAL_YIELD to 12)))
+    }
+
+    @Test
+    fun `R-143 CPIAUCSL만 5이거나 T10Y2Y가 없거나 맵이 비면 참`() {
+        assertEquals(true, freshness.hasShortFredSeries(rules, fullFred + (MoodTestData.CONSUMER_PRICE to 5)))
+        assertEquals(true, freshness.hasShortFredSeries(rules, fullFred - MoodTestData.YIELD_CURVE))
+        assertEquals(true, freshness.hasShortFredSeries(rules, emptyMap()))
+    }
+
+    @Test
+    fun `R-20 ETF의 받은 기간은 보지 않는다`() {
+        assertEquals(false, freshness.hasShortFredSeries(rules, fullFred))
+        assertEquals(false, freshness.hasShortFredSeries(rules, fullFred + ("SPY" to 9)))
     }
 }

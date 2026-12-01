@@ -76,7 +76,7 @@ private fun Preview(state: PricePositionDetailUiState, onOpenItem: ((ItemLink) -
     HakBanGgulTheme { PricePositionContent(DetailUiState.Shown(state), onBack = {}, onRangeSelected = {}, onOpenItem = onOpenItem) }
 }
 
-// 근거 줄의 ›는 콜백을 넘긴 다 만든 모습이다(이 변경의 앱은 콜백이 없어 ›가 없다).
+// 근거 줄의 ›는 콜백을 넘긴 모습이다.
 @Preview(name = "주가 위치 화면 + 지나온 흐름 · 다른 기간 카드마다 작은 차트", widthDp = 390, heightDp = 1900)
 @Composable
 private fun PriceDetailPreview() = Preview(

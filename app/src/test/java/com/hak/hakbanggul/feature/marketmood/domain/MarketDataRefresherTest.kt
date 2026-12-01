@@ -685,4 +685,100 @@ class MarketDataRefresherTest {
         MoodTestData.VALUATION_SERIES.forEach { before.removeSeries(it) }
         assertTrue(shownWith(before, now.minus(Duration.ofHours(1))))
     }
+
+    // 버전업-006: 받은 기간 (R-20, R-60, R-115, R-143, P-76)
+    // 키 둘 다 쓸 수 있음, 데이터 A, ETF 넷은 장 마감 뒤에 받음, FRED 여섯은 1시간 전에 받음
+
+    private val fredHourAgo get() = now.minus(Duration.ofHours(1))
+
+    @Test
+    fun `R-143 모두 다 받은 기간이면 받지 않는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        assertFalse(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-143 DFII10만 받은 기간 6이면 받는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.setFetchedYears(listOf(MoodTestData.REAL_YIELD), 6)
+        assertTrue(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-143 SPY만 받은 기간 9면 받는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.setFetchedYears(listOf("SPY"), 9)
+        assertTrue(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-143 P-76 받은 기간이 하나도 없으면 받는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.fetchedYears.clear()
+        assertTrue(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-143 받은 기간을 읽지 못하면 받는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.failOnReadFetchedYears = true
+        assertTrue(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-143 받은 기간이 하나도 없어도 FRED의 키가 없으면 받지 않는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.fetchedYears.clear()
+        setKeys(AVAILABLE, MISSING)
+        assertFalse(shownWithFetchedAt())
+    }
+
+    @Test
+    fun `R-60 R-115 R-143 WHEN_STALE 받은 기간이 하나도 없으면 늘어난 기간으로 받고, 이어서 청하면 SKIPPED`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.fetchedYears.clear()
+        val refresher = newRefresher()
+        runCurrent()
+
+        assertEquals(RefreshRequestResult.REFRESHED, requestOn(refresher, RefreshCondition.WHEN_STALE))
+
+        val twelveData = repository.fetchCalls.single { it.source == TWELVE_DATA }
+        assertEquals(listOf("SPY", "QQQ", "SMH", "XLK").map { it to MoodTestData.date("2012-11-23") }, twelveData.requests)
+        val fred = repository.fetchCalls.single { it.source == FRED }.requests.toMap()
+        assertEquals(
+            mapOf(
+                MoodTestData.YIELD_CURVE to MoodTestData.date("2020-11-23"),
+                MoodTestData.HIGH_YIELD to MoodTestData.date("2020-11-23"),
+                MoodTestData.REAL_YIELD to MoodTestData.date("2015-11-23"),
+                MoodTestData.TREASURY_10Y to MoodTestData.date("2020-11-23"),
+                MoodTestData.POLICY_RATE to MoodTestData.date("2020-11-23"),
+                MoodTestData.CONSUMER_PRICE to MoodTestData.date("2020-11-23"),
+            ),
+            fred,
+        )
+        assertEquals(
+            MoodTestData.STOCKS.associateWith { 14 } + mapOf(
+                MoodTestData.YIELD_CURVE to 6,
+                MoodTestData.HIGH_YIELD to 6,
+                MoodTestData.REAL_YIELD to 11,
+                MoodTestData.TREASURY_10Y to 6,
+                MoodTestData.POLICY_RATE to 6,
+                MoodTestData.CONSUMER_PRICE to 6,
+            ),
+            repository.getFetchedYears(),
+        )
+
+        val calls = fetchCount
+        assertEquals(RefreshRequestResult.SKIPPED, requestOn(refresher, RefreshCondition.WHEN_STALE))
+        assertEquals(calls, fetchCount)
+    }
+
+    @Test
+    fun `R-60 WHEN_NOT_RECENTLY_STARTED는 받은 기간을 보지 않는다`() = runTest {
+        storeEtfFresh(fredHourAgo)
+        repository.fetchedYears.clear()
+        repository.lastStartedAt = now.minusSeconds(30)
+        assertEquals(RefreshRequestResult.SKIPPED, requestWith(RefreshCondition.WHEN_NOT_RECENTLY_STARTED))
+        assertEquals(0, fetchCount)
+    }
 }
