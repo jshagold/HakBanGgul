@@ -138,8 +138,6 @@ class MoodUiMapperTest {
 
     // R-09, R-10 묶음과 항목 줄
 
-    private val spyLink = ItemLink("SPY", ChartRange.THREE_MONTHS)
-
     @Test
     fun `R-09 R-10 데이터 A의 전체 시장 장세 화면의 묶음과 항목`() {
         val groups = regime(dataA()).groups
@@ -151,12 +149,15 @@ class MoodUiMapperTest {
         assertEquals(ScoreTone.POSITIVE, stocks.scoreTone)
         assertEquals(
             listOf(
-                IndicatorUiState(UiText(R.string.indicator_above_average), null, UiText(R.string.evidence_above_average, listOf(50, "0.0%")), "0.0", ScoreTone.ZERO, spyLink),
-                IndicatorUiState(UiText(R.string.indicator_from_high), null, UiText(R.string.evidence_from_high, listOf(months(3), "0.0%")), "+1.0", ScoreTone.POSITIVE, spyLink),
-                IndicatorUiState(UiText(R.string.indicator_average_slope), null, UiText(R.string.evidence_average_slope, listOf(50, 20, "0.0%")), "+1.0", ScoreTone.POSITIVE, spyLink),
+                IndicatorUiState(UiText(R.string.indicator_above_average), null, UiText(R.string.evidence_above_average, listOf(50, "0.0%")), "0.0", ScoreTone.ZERO),
+                IndicatorUiState(UiText(R.string.indicator_from_high), null, UiText(R.string.evidence_from_high, listOf(months(3), "0.0%")), "+1.0", ScoreTone.POSITIVE),
+                IndicatorUiState(UiText(R.string.indicator_average_slope), null, UiText(R.string.evidence_average_slope, listOf(50, 20, "0.0%")), "+1.0", ScoreTone.POSITIVE),
             ),
             stocks.indicators,
         )
+        // 이동은 덩이에 있다: 주식 세 줄이 한 덩이로 SPY의 3개월을 연다.
+        assertEquals(listOf(ItemLink("SPY", ChartRange.THREE_MONTHS)), stocks.blocks.map { it.link })
+        assertEquals(listOf(3), stocks.blocks.map { it.indicators.size })
         val bonds = groups[1]
         assertEquals(UiText(R.string.group_bond_signals), bonds.name)
         assertEquals(UiText(R.string.group_weight, listOf(30)), bonds.weightText)

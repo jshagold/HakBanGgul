@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.model.DataSource
 import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.core.ui.chart.ChartAxisLabel
@@ -8,6 +9,9 @@ import com.hak.hakbanggul.core.ui.chart.ChartColor
 import com.hak.hakbanggul.core.ui.chart.ChartLegendItem
 import com.hak.hakbanggul.core.ui.chart.ChartLegendKind
 import com.hak.hakbanggul.core.ui.chart.ChartNoData
+import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
+import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
+import com.hak.hakbanggul.feature.marketmood.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
@@ -19,6 +23,8 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withWindow
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.marketmood.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -395,15 +401,155 @@ class MoodUiMapperChartTest {
 
     // R-125, R-130, R-138, P-69 근거 줄의 이동
 
+    private fun three(id: String) = ItemLink(id, ChartRange.THREE_MONTHS)
+
+    // 묶음마다 (덩이마다의 줄 수, 이동)
+    private fun blockShape(groups: List<GroupUiState>) =
+        groups.map { group -> group.blocks.map { it.indicators.size to it.link } }
+
+    private val broadShape = listOf(
+        listOf(3 to ItemLink("SPY", ChartRange.THREE_MONTHS)),
+        listOf(1 to ItemLink("T10Y2Y", ChartRange.THREE_MONTHS), 1 to ItemLink("BAMLH0A0HYM2", ChartRange.THREE_MONTHS)),
+    )
+
     @Test
-    fun `R-125 장세 화면의 항목 줄 다섯의 이동`() {
-        val expected = listOf("SPY", "SPY", "SPY", "T10Y2Y", "BAMLH0A0HYM2").map { ItemLink(it, ChartRange.THREE_MONTHS) }
-        assertEquals(expected, regime().groups.flatMap { g -> g.indicators.map { it.link } })
-        assertEquals(expected, regime(range = ChartRange.FIVE_YEARS).groups.flatMap { g -> g.indicators.map { it.link } })
+    fun `R-125 전체 시장의 장세 화면은 주식 한 덩이와 채권 신호 두 덩이`() {
+        val groups = regime().groups
+        assertEquals(broadShape, blockShape(groups))
         assertEquals(
-            listOf("SMH", "SMH", "SMH", "T10Y2Y", "BAMLH0A0HYM2").map { ItemLink(it, ChartRange.THREE_MONTHS) },
-            regime(id = "semiconductors").groups.flatMap { g -> g.indicators.map { it.link } },
+            listOf(R.string.indicator_above_average, R.string.indicator_from_high, R.string.indicator_average_slope).map { UiText(it) },
+            groups[0].blocks.single().indicators.map { it.name },
         )
+    }
+
+    @Test
+    fun `R-125 반도체의 장세 화면은 SMH를 여는 주식 한 덩이와 채권 신호 두 덩이`() {
+        assertEquals(
+            listOf(
+                listOf(3 to three("SMH")),
+                listOf(1 to three("T10Y2Y"), 1 to three("BAMLH0A0HYM2")),
+            ),
+            blockShape(regime(id = "semiconductors").groups),
+        )
+    }
+
+    @Test
+    fun `R-125 차트 카드의 범위를 바꿔도 덩이와 이동은 같다`() {
+        assertEquals(broadShape, blockShape(regime(range = ChartRange.ONE_YEAR).groups))
+        assertEquals(broadShape, blockShape(regime(range = ChartRange.FIVE_YEARS).groups))
+    }
+
+    @Test
+    fun `R-125 다른 기간 카드에는 이동이 없고 주가 위치와 금리 부담의 근거 덩이는 그대로다`() {
+        // 다른 기간 카드(6개월, 1년)의 근거 숫자는 글(UiText)뿐이라 이동을 갖지 않는다.
+        val others = regime().otherPeriods.map { it as OtherPeriodCardUiState.Regime }
+        assertEquals(2, others.size)
+        others.forEach { card -> assertTrue(card.evidence.isNotEmpty()) }
+        assertEquals(listOf(2 to ItemLink("SPY", ChartRange.TWO_YEARS)), price().main.evidence.map { it.lines.size to it.link })
+        assertEquals(
+            listOf("DFII10", "DGS10", "DFF", "CPIAUCSL").map { 1 to ItemLink(it, ChartRange.TWO_YEARS) },
+            rate().main.evidence.map { it.lines.size to it.link },
+        )
+    }
+
+    @Test
+    fun `R-125 덩이를 펼친 줄은 규칙의 순서이고 글과 점수는 고치기 전과 같다`() {
+        val groups = regime().groups
+        assertEquals(
+            listOf(
+                IndicatorUiState(UiText(R.string.indicator_above_average), null, UiText(R.string.evidence_above_average, listOf(50, "0.0%")), "0.0", ScoreTone.ZERO),
+                IndicatorUiState(UiText(R.string.indicator_from_high), null, UiText(R.string.evidence_from_high, listOf(months(3), "0.0%")), "+1.0", ScoreTone.POSITIVE),
+                IndicatorUiState(UiText(R.string.indicator_average_slope), null, UiText(R.string.evidence_average_slope, listOf(50, 20, "0.0%")), "+1.0", ScoreTone.POSITIVE),
+            ),
+            groups[0].indicators,
+        )
+        assertEquals(
+            listOf(
+                IndicatorUiState(
+                    UiText(R.string.indicator_yield_curve),
+                    UiText(R.string.indicator_yield_curve_suffix),
+                    UiText(R.string.evidence_value, listOf("+0.60%p")),
+                    "+1.0",
+                    ScoreTone.POSITIVE,
+                ),
+                IndicatorUiState(UiText(R.string.indicator_high_yield_spread), null, UiText(R.string.evidence_value, listOf("3.00%")), "+1.0", ScoreTone.POSITIVE),
+            ),
+            groups[1].indicators,
+        )
+    }
+
+    // 시험용 규칙: 장세의 두 묶음의 항목을 바꾼다. 항목 ID는 이름 문구가 있는 것을 쓴다.
+    private val curveSeries = IndicatorInput.Series(IndicatorSeries(DataSource.FRED, "T10Y2Y", SeriesKind.DAILY_VALUE))
+    private val spreadSeries = IndicatorInput.Series(IndicatorSeries(DataSource.FRED, "BAMLH0A0HYM2", SeriesKind.DAILY_VALUE))
+    private val highIsGood = ScoringRule.HighIsGood(zeroFrom = 0.0, plusFrom = 0.5)
+    private val lowIsGood = ScoringRule.LowIsGood(plusBelow = 4.0, minusAbove = 6.0)
+
+    private fun withGroups(stocks: List<IndicatorRule>, bonds: List<IndicatorRule>) = rules.copy(
+        regime = rules.regime.copy(
+            groups = rules.regime.groups.map { if (it.id == "stocks") it.copy(indicators = stocks) else it.copy(indicators = bonds) },
+        ),
+    )
+
+    @Test
+    fun `R-125 같은 이동이라도 사이에 다른 줄이 끼면 다른 덩이다`() {
+        val changed = withGroups(
+            stocks = listOf(
+                IndicatorRule("above_average", IndicatorInput.TargetClose, ScoringRule.AboveAverage(averageBand = 0.02)),
+                IndicatorRule("yield_curve", curveSeries, highIsGood),
+                IndicatorRule("from_high", IndicatorInput.TargetClose, ScoringRule.FromHigh),
+            ),
+            bonds = listOf(IndicatorRule("high_yield_spread", spreadSeries, lowIsGood)),
+        )
+        val stocks = regime(rules = changed).groups.first()
+        assertEquals(
+            listOf(
+                listOf(UiText(R.string.indicator_above_average)) to three("SPY"),
+                listOf(UiText(R.string.indicator_yield_curve)) to three("T10Y2Y"),
+                listOf(UiText(R.string.indicator_from_high)) to three("SPY"),
+            ),
+            stocks.blocks.map { block -> block.indicators.map { it.name } to block.link },
+        )
+    }
+
+    @Test
+    fun `R-125 같은 시리즈를 받는 항목이 이어지면 한 덩이다`() {
+        val changed = withGroups(
+            stocks = listOf(
+                IndicatorRule("above_average", IndicatorInput.TargetClose, ScoringRule.AboveAverage(averageBand = 0.02)),
+                IndicatorRule("from_high", IndicatorInput.TargetClose, ScoringRule.FromHigh),
+            ),
+            bonds = listOf(
+                IndicatorRule("yield_curve", curveSeries, highIsGood),
+                IndicatorRule("average_slope", curveSeries, highIsGood),
+                IndicatorRule("high_yield_spread", spreadSeries, lowIsGood),
+            ),
+        )
+        val bonds = regime(rules = changed).groups[1]
+        assertEquals(
+            listOf(
+                listOf(UiText(R.string.indicator_yield_curve), UiText(R.string.indicator_average_slope)) to three("T10Y2Y"),
+                listOf(UiText(R.string.indicator_high_yield_spread)) to three("BAMLH0A0HYM2"),
+            ),
+            bonds.blocks.map { block -> block.indicators.map { it.name } to block.link },
+        )
+    }
+
+    @Test
+    fun `R-130 주식 덩이는 그 대상의 ETF를 3개월로 열고 범위를 바꿔도 같다`() {
+        listOf("broad_market" to "SPY", "semiconductors" to "SMH").forEach { (id, symbol) ->
+            assertEquals(three(symbol), regime(id = id).groups[0].blocks.single().link)
+            assertEquals(three(symbol), regime(id = id, range = ChartRange.FIVE_YEARS).groups[0].blocks.single().link)
+        }
+    }
+
+    @Test
+    fun `R-138 덩이마다 이동이 하나이고 줄에는 이동이 없다`() {
+        val groups = regime().groups
+        // 줄(IndicatorUiState)에는 이동 필드가 없다(컴파일로 보장). 덩이마다 이동이 하나 있다.
+        assertTrue(groups.flatMap { it.blocks }.all { it.link != null })
+        assertEquals(groups.map { g -> g.blocks.flatMap { it.indicators } }, groups.map { it.indicators })
+        // 고치기 전 주식 줄 셋이 저마다 넘기던 것과 같다.
+        assertEquals(ItemLink("SPY", ChartRange.THREE_MONTHS), groups[0].blocks.single().link)
     }
 
     @Test

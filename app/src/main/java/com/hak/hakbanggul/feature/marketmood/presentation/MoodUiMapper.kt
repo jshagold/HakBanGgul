@@ -289,11 +289,28 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
             },
             scoreText = formatter.groupScore(group.score),
             scoreTone = formatter.scoreTone(group.score, GROUP_DECIMALS),
-            indicators = group.indicators.map { indicator ->
-                val link = rule?.indicators?.firstOrNull { it.id == indicator.id }?.let { linkOf(overview, target, it) }
-                indicatorState(overview.rules.regime.mainPeriod(), indicator, asOfDate, link)
-            },
+            blocks = blocksOf(
+                group.indicators.map { indicator ->
+                    val link = rule?.indicators?.firstOrNull { it.id == indicator.id }?.let { linkOf(overview, target, it) }
+                    indicatorState(overview.rules.regime.mainPeriod(), indicator, asOfDate) to link
+                },
+            ),
         )
+    }
+
+    // 이어지는 줄 가운데 이동(시리즈와 처음 범위)이 바로 앞 줄과 같은 것끼리 한 덩이로 묶는다.
+    // 같은 이동이라도 사이에 다른 줄이 끼면 다른 덩이다.
+    private fun blocksOf(lines: List<Pair<IndicatorUiState, ItemLink?>>): List<IndicatorBlockUiState> {
+        val blocks = mutableListOf<IndicatorBlockUiState>()
+        lines.forEach { (indicator, link) ->
+            val last = blocks.lastOrNull()
+            if (last != null && last.link == link) {
+                blocks[blocks.lastIndex] = last.copy(indicators = last.indicators + indicator)
+            } else {
+                blocks += IndicatorBlockUiState(listOf(indicator), link)
+            }
+        }
+        return blocks
     }
 
     // 항목 줄의 이동: 대상의 종가를 쓰는 항목은 그 대상의 종가 시리즈, 시리즈 항목은 그 시리즈. 처음 범위는 장세의 메인 기간의 범위다.
@@ -305,7 +322,7 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
         return ItemLink(seriesId, regimeMainRange(overview))
     }
 
-    private fun indicatorState(period: RegimePeriod, indicator: IndicatorAssessment, asOfDate: LocalDate, link: ItemLink?): IndicatorUiState {
+    private fun indicatorState(period: RegimePeriod, indicator: IndicatorAssessment, asOfDate: LocalDate): IndicatorUiState {
         val label = IndicatorLabels.indicator(indicator.id)
         return IndicatorUiState(
             name = UiText(label.nameRes),
@@ -313,7 +330,6 @@ class MoodUiMapper @Inject constructor(private val charts: TrailChartMapper) {
             evidence = evidence(period, indicator.evidence, label, asOfDate),
             scoreText = formatter.itemScore(indicator.score),
             scoreTone = formatter.scoreTone(indicator.score, ITEM_DECIMALS),
-            link = link,
         )
     }
 

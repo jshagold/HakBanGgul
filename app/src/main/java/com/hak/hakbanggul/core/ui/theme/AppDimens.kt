@@ -291,6 +291,8 @@ data class AppDimens(
     val evidenceChevron: Dp = 18.dp,
     // 항목 줄의 점수와 › 사이
     val indicatorChevronGap: Dp = 2.dp,
+    // 항목 줄 덩이 안의 줄 사이(세로). rowContentGap과 숫자는 같아도 뜻이 달라 따로 둔다.
+    val indicatorBlockLineGap: Dp = 12.dp,
 
     // 항목 상세. 값이 위의 값과 같아도 쓰는 곳이 달라 따로 둔다.
     // 가는 선 굵기(차트 카드와 작은 차트 모두), 점선 모양의 선의 선과 틈, 달마다의 점 반지름

@@ -222,7 +222,20 @@ data class GroupUiState(
     val weightText: UiText,
     val scoreText: String,
     val scoreTone: ScoreTone,
+    // 항목 줄 덩이, 위에서부터
+    val blocks: List<IndicatorBlockUiState>,
+) {
+    // 덩이들의 줄을 차례대로 펼친 값. 덩이와 따로 두지 않아 둘이 어긋나지 않는다.
+    val indicators: List<IndicatorUiState>
+        get() = blocks.flatMap { it.indicators }
+}
+
+// 용어: 항목 줄 덩이
+// 장세 근거의 묶음 카드에서 한 번에 누르는 항목 줄들과 눌렀을 때 여는 항목
+data class IndicatorBlockUiState(
+    // 덩이 안의 항목 줄, 규칙의 순서. 하나 이상이다.
     val indicators: List<IndicatorUiState>,
+    val link: ItemLink?,
 )
 
 data class IndicatorUiState(
@@ -231,6 +244,4 @@ data class IndicatorUiState(
     val evidence: UiText,
     val scoreText: String,
     val scoreTone: ScoreTone,
-    // 줄을 눌렀을 때 여는 항목
-    val link: ItemLink?,
 )

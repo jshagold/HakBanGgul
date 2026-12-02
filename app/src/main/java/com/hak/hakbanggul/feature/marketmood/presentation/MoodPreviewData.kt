@@ -227,8 +227,12 @@ internal object MoodPreviewData {
     )
 
     // 묶음 카드
-    fun indicator(nameRes: Int, evidence: UiText, score: String, tone: ScoreTone, suffixRes: Int? = null, seriesId: String = "SPY") =
-        IndicatorUiState(UiText(nameRes), suffixRes?.let { UiText(it) }, evidence, score, tone, ItemLink(seriesId, ChartRange.THREE_MONTHS))
+    fun indicator(nameRes: Int, evidence: UiText, score: String, tone: ScoreTone, suffixRes: Int? = null) =
+        IndicatorUiState(UiText(nameRes), suffixRes?.let { UiText(it) }, evidence, score, tone)
+
+    // 항목 줄 덩이: 처음 범위는 장세의 메인 기간(3개월)
+    fun block(seriesId: String, vararg indicators: IndicatorUiState) =
+        IndicatorBlockUiState(indicators.toList(), ItemLink(seriesId, ChartRange.THREE_MONTHS))
 
     fun groups(
         target: UiText = withSymbol(R.string.target_broad_market, "SPY"),
@@ -249,10 +253,13 @@ internal object MoodPreviewData {
                 weightText = UiText(R.string.stock_group_suffix, listOf(target, 70)),
                 scoreText = stockScore,
                 scoreTone = stockTone,
-                indicators = listOf(
-                    indicator(R.string.indicator_above_average, UiText(R.string.evidence_above_average, listOf(50, average.first)), average.second, tone(average.second)),
-                    indicator(R.string.indicator_from_high, UiText(R.string.evidence_from_high, listOf(months(3), high.first)), high.second, tone(high.second)),
-                    indicator(R.string.indicator_average_slope, UiText(R.string.evidence_average_slope, listOf(50, 20, slope.first)), slope.second, tone(slope.second)),
+                blocks = listOf(
+                    block(
+                        "SPY",
+                        indicator(R.string.indicator_above_average, UiText(R.string.evidence_above_average, listOf(50, average.first)), average.second, tone(average.second)),
+                        indicator(R.string.indicator_from_high, UiText(R.string.evidence_from_high, listOf(months(3), high.first)), high.second, tone(high.second)),
+                        indicator(R.string.indicator_average_slope, UiText(R.string.evidence_average_slope, listOf(50, 20, slope.first)), slope.second, tone(slope.second)),
+                    ),
                 ),
             ),
             GroupUiState(
@@ -260,16 +267,18 @@ internal object MoodPreviewData {
                 weightText = UiText(R.string.group_weight, listOf(30)),
                 scoreText = "+0.50",
                 scoreTone = ScoreTone.POSITIVE,
-                indicators = listOf(
-                    indicator(
-                        R.string.indicator_yield_curve,
-                        UiText(R.string.evidence_value, listOf("+0.28%p")),
-                        "0.0",
-                        ScoreTone.ZERO,
-                        R.string.indicator_yield_curve_suffix,
+                blocks = listOf(
+                    block(
                         "T10Y2Y",
+                        indicator(
+                            R.string.indicator_yield_curve,
+                            UiText(R.string.evidence_value, listOf("+0.28%p")),
+                            "0.0",
+                            ScoreTone.ZERO,
+                            R.string.indicator_yield_curve_suffix,
+                        ),
                     ),
-                    indicator(R.string.indicator_high_yield_spread, withDate("3.63%", 11, 23), "+1.0", ScoreTone.POSITIVE, seriesId = "BAMLH0A0HYM2"),
+                    block("BAMLH0A0HYM2", indicator(R.string.indicator_high_yield_spread, withDate("3.63%", 11, 23), "+1.0", ScoreTone.POSITIVE)),
                 ),
             ),
         )

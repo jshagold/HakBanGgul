@@ -500,51 +500,60 @@ internal fun GroupCard(group: GroupUiState, onOpenItem: ((ItemLink) -> Unit)? = 
             }
             Text(group.scoreText, style = typography.title, color = toneColor(group.scoreTone))
         }
-        group.indicators.forEach { IndicatorRow(it, onOpenItem) }
+        group.blocks.forEach { IndicatorBlockRow(it, onOpenItem) }
     }
 }
 
-// 항목 줄. 콜백이 있고 줄에 이동이 있으면 점수 오른쪽(사이 2)에 ›를 두고 줄 전체를 누를 수 있다(높이 44 이상).
-// 그 밖에는 › 없이 눌러도 아무 일도 일어나지 않는다.
+// 항목 줄 덩이: 위 구분선, 위아래 여백 12, 왼쪽에 덩이의 줄들(사이 12, 구분선 없음),
+// 줄들의 오른쪽(사이 2)에 덩이의 세로 가운데에 › 하나. 덩이 전체를 누를 수 있다(높이 44 이상).
+// 콜백이 없거나 덩이에 이동이 없으면 › 없이 누를 수 없다.
 @Composable
-private fun IndicatorRow(indicator: IndicatorUiState, onOpenItem: ((ItemLink) -> Unit)?) {
+private fun IndicatorBlockRow(block: IndicatorBlockUiState, onOpenItem: ((ItemLink) -> Unit)?) {
     val colors = HakBanGgulTheme.colors
     val dimens = HakBanGgulTheme.dimens
     val typography = HakBanGgulTheme.typography
-    val name = indicator.name.asString()
-    val suffix = indicator.suffix?.asString()
-    val link = indicator.link
-    LineRow(
-        start = {
-            Text(
-                text = buildAnnotatedString {
-                    append(name)
-                    if (suffix != null) {
-                        append(" ")
-                        withStyle(typography.caption.toSpanStyle().copy(color = colors.textMuted)) { append(suffix) }
+    val borderColor = colors.border
+    val link = block.link
+    val openable = link != null && onOpenItem != null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimens.evidenceRowMinHeight)
+            .drawBehind { drawRect(borderColor, size = Size(size.width, dimens.divider.toPx())) }
+            .then(if (link != null && onOpenItem != null) Modifier.clickable(role = Role.Button) { onOpenItem(link) } else Modifier)
+            .padding(vertical = dimens.rowPaddingVertical),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(dimens.indicatorChevronGap),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.indicatorBlockLineGap)) {
+            block.indicators.forEach { indicator ->
+                val name = indicator.name.asString()
+                val suffix = indicator.suffix?.asString()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(dimens.rowContentGap),
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.nameGap)) {
+                        Text(
+                            text = buildAnnotatedString {
+                                append(name)
+                                if (suffix != null) {
+                                    append(" ")
+                                    withStyle(typography.caption.toSpanStyle().copy(color = colors.textMuted)) { append(suffix) }
+                                }
+                            },
+                            style = typography.bodyMedium,
+                            color = colors.text,
+                        )
+                        Text(indicator.evidence.asString(), style = typography.caption, color = colors.textMuted)
                     }
-                },
-                style = typography.bodyMedium,
-                color = colors.text,
-            )
-            Text(indicator.evidence.asString(), style = typography.caption, color = colors.textMuted)
-        },
-        end = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dimens.indicatorChevronGap)) {
-                Text(indicator.scoreText, style = typography.itemScore, color = toneColor(indicator.scoreTone))
-                if (link != null && onOpenItem != null) ItemChevron()
+                    Text(indicator.scoreText, style = typography.itemScore, color = toneColor(indicator.scoreTone))
+                }
             }
-        },
-        dividerBelow = false,
-        gap = dimens.nameGap,
-        modifier = if (link != null && onOpenItem != null) {
-            Modifier
-                .heightIn(min = dimens.evidenceRowMinHeight)
-                .clickable(role = Role.Button) { onOpenItem(link) }
-        } else {
-            Modifier
-        },
-    )
+        }
+        if (openable) ItemChevron()
+    }
 }
 
 // 카드가 아닌 제목 덩어리. 바탕 없이 제목과 그 아래 한 줄(있을 때만)
