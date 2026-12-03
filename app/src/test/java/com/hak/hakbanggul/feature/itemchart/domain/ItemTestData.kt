@@ -1,19 +1,21 @@
 package com.hak.hakbanggul.feature.itemchart.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
+import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
 import com.hak.hakbanggul.feature.marketmood.domain.MarketDataSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketDataSnapshotUseCase
+import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import java.time.LocalDate
-import java.time.YearMonth
 
 // 항목 차트 테스트 지시의 "작은 평균 규칙", "ETF 값 E", "물가 값 C"와 받아 둔 값과 날짜들을 만든다.
 object ItemTestData {
@@ -65,9 +67,9 @@ object ItemTestData {
         snapshot(mapOf(MoodTestData.CONSUMER_PRICE to values), inflationMonth = YearMonth.of(2026, 9), rules = rules)
 
     // 그 데이터로 실제 ObserveMarketDataSnapshotUseCase가 낸 받아 둔 값과 날짜들
-    suspend fun TestScope.realSnapshot(builder: MoodTestData.Builder, rules: MoodRules = MoodTestData.RULES): MarketDataSnapshot {
+    suspend fun TestScope.realSnapshot(builder: MarketDataTestData.Builder, rules: MoodRules = MoodTestData.RULES): MarketDataSnapshot {
         val repository = FakeMarketDataRepository().apply { setStored(builder, null) }
-        return ObserveMarketDataSnapshotUseCase(FakeMoodRulesRepository(rules), repository, UnconfinedTestDispatcher(testScheduler))().first()
+        return ObserveMarketDataSnapshotUseCase(FakeMoodRulesRepository(rules), repository.observeStoredSnapshot(), UnconfinedTestDispatcher(testScheduler))().first()
     }
 
     // 장단기 금리차와 하이일드 스프레드의 점수 기준만 바꾼다.

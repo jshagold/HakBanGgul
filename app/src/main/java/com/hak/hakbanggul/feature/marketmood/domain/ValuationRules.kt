@@ -1,5 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
+
 // 매매 판단의 규칙. 코드가 아니라 데이터로 둔다.
 // 주가 위치는 대상의 종가로 내고, 주가 위치와 금리 부담이 같은 기간 목록을 쓴다.
 data class ValuationRules(
@@ -28,11 +30,8 @@ data class ValuationRules(
     // 짧은 기간부터
     val periods: List<ValuationPeriod>,
     val mainPeriodId: String,
-    // 대상의 종가의 받는 기간(해)
-    val priceFetchYears: Int,
     // 용어: 실질금리
     val realYieldSeries: IndicatorSeries,
-    val realYieldFetchYears: Int,
     // 용어: 10년물 국채 금리
     val treasury10ySeries: IndicatorSeries,
     // 용어: 기준금리

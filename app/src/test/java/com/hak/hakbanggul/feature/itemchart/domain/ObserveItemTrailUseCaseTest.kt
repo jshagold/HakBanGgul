@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.itemchart.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketDataSnapshotUseCase
@@ -23,7 +24,7 @@ class ObserveItemTrailUseCaseTest {
 
     private fun TestScope.useCase(): ObserveItemTrailUseCase {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        return ObserveItemTrailUseCase(ObserveMarketDataSnapshotUseCase(rulesRepository, repository, dispatcher), ItemTrailCalculator(), dispatcher)
+        return ObserveItemTrailUseCase(ObserveMarketDataSnapshotUseCase(rulesRepository, repository.observeStoredSnapshot(), dispatcher), ItemTrailCalculator(), dispatcher)
     }
 
     private fun TestScope.collect(seriesId: String): List<ItemTrailLookup> {

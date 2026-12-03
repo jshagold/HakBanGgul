@@ -6,14 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.hak.hakbanggul.core.model.DataSource
 import com.hak.hakbanggul.core.network.ApiKeyAvailability
 import com.hak.hakbanggul.core.ui.ChartRange
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewState
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodStatus
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -59,7 +59,7 @@ class RegimeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeOverview: ObserveMarketOverviewUseCase,
     observeSourceKeys: ObserveSourceKeysUseCase,
-    refresher: MarketDataRefresher,
+    observeRefreshState: ObserveRefreshStateUseCase,
     mapper: MoodUiMapper,
 ) : ViewModel() {
     private val targetId = savedStateHandle.targetId()
@@ -71,7 +71,7 @@ class RegimeViewModel @Inject constructor(
         detailState(
             observeOverview(),
             observeSourceKeys(),
-            refresher.state,
+            observeRefreshState(),
             range,
             viewModelScope,
             calculating = { mapper.regimeCalculating(it, targetId) },
@@ -87,7 +87,7 @@ class PricePositionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeOverview: ObserveMarketOverviewUseCase,
     observeSourceKeys: ObserveSourceKeysUseCase,
-    refresher: MarketDataRefresher,
+    observeRefreshState: ObserveRefreshStateUseCase,
     mapper: MoodUiMapper,
 ) : ViewModel() {
     private val targetId = savedStateHandle.targetId()
@@ -98,7 +98,7 @@ class PricePositionViewModel @Inject constructor(
         detailState(
             observeOverview(),
             observeSourceKeys(),
-            refresher.state,
+            observeRefreshState(),
             range,
             viewModelScope,
             calculating = { mapper.pricePositionCalculating(it, targetId) },
@@ -114,7 +114,7 @@ class PricePositionViewModel @Inject constructor(
 class RateBurdenViewModel @Inject constructor(
     observeOverview: ObserveMarketOverviewUseCase,
     observeSourceKeys: ObserveSourceKeysUseCase,
-    refresher: MarketDataRefresher,
+    observeRefreshState: ObserveRefreshStateUseCase,
     mapper: MoodUiMapper,
 ) : ViewModel() {
     private val range = MutableStateFlow<ChartRange?>(null)
@@ -123,7 +123,7 @@ class RateBurdenViewModel @Inject constructor(
         detailState(
             observeOverview(),
             observeSourceKeys(),
-            refresher.state,
+            observeRefreshState(),
             range,
             viewModelScope,
             calculating = { mapper.rateBurdenCalculating() },
@@ -140,7 +140,7 @@ class SectorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     observeOverview: ObserveMarketOverviewUseCase,
     observeSourceKeys: ObserveSourceKeysUseCase,
-    refresher: MarketDataRefresher,
+    observeRefreshState: ObserveRefreshStateUseCase,
     mapper: MoodUiMapper,
 ) : ViewModel() {
     private val targetId = savedStateHandle.targetId()
@@ -149,7 +149,7 @@ class SectorViewModel @Inject constructor(
         detailState(
             observeOverview(),
             observeSourceKeys(),
-            refresher.state,
+            observeRefreshState(),
             flowOf(null),
             viewModelScope,
             calculating = { mapper.sectorCalculating(it, targetId) },

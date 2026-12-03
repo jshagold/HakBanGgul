@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.TargetNames
 import com.hak.hakbanggul.core.ui.UiText
-import com.hak.hakbanggul.feature.marketmood.domain.MarketTarget
+import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
 
 // 대상의 화면 글. 이름은 core/ui의 TargetNames에서 대상 ID로 고른다.
 // ETF 기호는 따로 두지 않고 대상의 종가 시리즈 ID를 쓴다.

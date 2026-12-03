@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import java.time.LocalDate
 import javax.inject.Inject
 

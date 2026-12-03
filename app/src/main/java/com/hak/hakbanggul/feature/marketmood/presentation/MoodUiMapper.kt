@@ -10,7 +10,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
-import com.hak.hakbanggul.feature.marketmood.domain.MarketTarget
+import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
 import com.hak.hakbanggul.feature.marketmood.domain.MoodAssessment
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodContent

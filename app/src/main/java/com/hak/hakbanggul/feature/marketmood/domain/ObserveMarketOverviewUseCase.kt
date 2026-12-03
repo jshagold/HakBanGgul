@@ -2,6 +2,7 @@ package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.di.ApplicationScope
 import com.hak.hakbanggul.core.di.DefaultDispatcher
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveStoredMarketSnapshotUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,7 @@ import javax.inject.Singleton
 @Singleton
 class ObserveMarketOverviewUseCase @Inject constructor(
     private val rulesRepository: MoodRulesRepository,
-    marketDataRepository: MarketDataRepository,
+    observeStoredSnapshot: ObserveStoredMarketSnapshotUseCase,
     private val calculator: MarketOverviewCalculator,
     @DefaultDispatcher dispatcher: CoroutineDispatcher,
     @ApplicationScope scope: CoroutineScope,
@@ -39,7 +40,7 @@ class ObserveMarketOverviewUseCase @Inject constructor(
     private val overview: Flow<MarketOverviewState.Ready> =
         combine(
             rulesRepository.observe(),
-            marketDataRepository.observeStored().map { it.values }.distinctUntilChanged(),
+            observeStoredSnapshot().map { it.values }.distinctUntilChanged(),
         ) { rules, values -> rules to values }
             .distinctUntilChanged()
             .conflate()

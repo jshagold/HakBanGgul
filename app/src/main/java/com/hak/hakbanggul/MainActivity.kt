@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.hak.hakbanggul.core.di.ApplicationScope
 import com.hak.hakbanggul.core.ui.AppLaunchIntents
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
-import com.hak.hakbanggul.feature.marketmood.presentation.CloseRefreshScheduler
+import com.hak.hakbanggul.feature.marketdata.presentation.CloseRefreshScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

@@ -1,11 +1,5 @@
 package com.hak.hakbanggul.feature.marketmood.presentation
 
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineDispatcher
-import org.junit.Assert.assertFalse
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
-import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.model.DataSource.FRED
@@ -16,43 +10,54 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
 import com.hak.hakbanggul.core.network.FakeApiKeyProvider
 import com.hak.hakbanggul.core.ui.KeyBadgeKind
 import com.hak.hakbanggul.core.ui.UiText
-import com.hak.hakbanggul.feature.marketmood.domain.FakeClock
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.DEFAULT_PACING
+import com.hak.hakbanggul.feature.marketdata.domain.FakeClock
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRulesRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FetchFreshness
+import com.hak.hakbanggul.feature.marketdata.domain.FetchPacing
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshMarketDataUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshStamp
+import com.hak.hakbanggul.feature.marketdata.domain.RequestRefreshUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
-import com.hak.hakbanggul.feature.marketmood.domain.FetchFreshness
-import com.hak.hakbanggul.feature.marketmood.domain.FetchPacing
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshStamp
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
-import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.valuesForScores
-import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.closesForScores
-import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.HIGH_YIELD
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.YIELD_CURVE
+import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.closesForScores
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
+import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.valuesForScores
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withRegimeWeights
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withSingleWindow
+import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshMarketDataUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
+import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
+import java.time.Instant
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -60,12 +65,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketMoodViewModelTest {
@@ -73,6 +78,7 @@ class MarketMoodViewModelTest {
     private val now = Instant.parse("2026-11-24T01:00:00Z")
     private val repository = FakeMarketDataRepository()
     private val rulesRepository = FakeMoodRulesRepository()
+    private val marketDataRules = FakeMarketDataRulesRepository()
     private val keys = FakeApiKeyProvider()
 
     // 테스트가 풀어 줄 때까지 받기를 붙잡아 둔다.
@@ -92,31 +98,35 @@ class MarketMoodViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val clock = FakeClock(now)
         val calculator = MoodCalculator(RegimeCalculator(), ValuationCalculator())
-        val observeMood = ObserveMoodUseCase(rulesRepository, repository, calculator, UnconfinedTestDispatcher(testScheduler))
-        val observeKeys = ObserveSourceKeysUseCase(rulesRepository, keys)
+        val observeKeys = ObserveSourceKeysUseCase(marketDataRules, keys)
         val appScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         val overviewScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val observeOverview = ObserveMarketOverviewUseCase(
             rulesRepository,
-            repository,
+            repository.observeStoredSnapshot(marketDataRules),
             MarketOverviewCalculator(calculator, RegimeCalculator(), ValuationCalculator()),
             overviewDispatcher,
             overviewScope,
         )
         val refresher = MarketDataRefresher(
-            RefreshMarketDataUseCase(repository, rulesRepository, calculator, FetchFreshness(), pacing, clock),
-            observeMood,
+            RefreshMarketDataUseCase(repository, marketDataRules, FetchFreshness(), pacing, clock),
             observeKeys,
             repository,
-            rulesRepository,
+            marketDataRules,
             FetchFreshness(),
             clock,
             appScope,
         )
-        return MarketMoodViewModel(observeOverview, observeKeys, refresher, MoodUiMapper(TrailChartMapper())).also { advanceUntilIdle() }
+        return MarketMoodViewModel(
+            observeOverview,
+            observeKeys,
+            ObserveRefreshStateUseCase(refresher),
+            RequestRefreshUseCase(refresher),
+            MoodUiMapper(TrailChartMapper()),
+        ).also { advanceUntilIdle() }
     }
 
-    private fun stored(builder: MoodTestData.Builder?) = repository.setStored(builder, null)
+    private fun stored(builder: MarketDataTestData.Builder?) = repository.setStored(builder, null)
 
     private fun holdFetch() {
         val remote = repository.remote
@@ -679,6 +689,55 @@ class MarketMoodViewModelTest {
 
         assertTrue(states.any { it.refreshButton == RefreshButtonState.REFRESHING })
         assertTrue(states.all { it.waitingBanner == null })
+    }
+
+    // R-36 (Specify Q-06, 시장 분위기 Specify Q-73) 받기는 성공했는데 판정을 낼 수 없음
+
+    @Test
+    fun `R-36 받아 둔 값 없이 SPY 종가가 69 거래일뿐인 받기가 끝나면 Failed이고 그 밖의 글이다`() = runTest {
+        val keep = MarketDataTestData.weekdaysEndingAt(MarketDataTestData.END, 69).toSet()
+        repository.remote = dataA().keepOnly("SPY") { it in keep }
+        val viewModel = newViewModel()
+
+        viewModel.onScreenShown()
+        advanceUntilIdle()
+
+        assertEquals(MoodBody.Failed(UiText(R.string.mood_failed_other)), viewModel.body)
+    }
+
+    @Test
+    fun `R-36 받아 둔 값 없이 화면이 보이기 전에는 Loading이다`() = runTest {
+        assertEquals(MoodBody.Loading, newViewModel().body)
+    }
+
+    // R-31 새로 고침은 키가 모두 쓸 수 있을 때만 받는다
+
+    @Test
+    fun `R-31 판정이 보이는 첫 화면에서 새로 고침을 누르면 받기가 시작되어 받는 중이 된다`() = runTest {
+        stored(dataA())
+        holdFetch()
+        val viewModel = newViewModel()
+        assertTrue(viewModel.body is MoodBody.Assessment)
+
+        viewModel.onRefreshClick()
+        runCurrent()
+
+        assertTrue(repository.fetchCalls.isNotEmpty())
+        assertEquals(RefreshButtonState.REFRESHING, viewModel.uiState.value.refreshButton)
+        pendingFetch.complete(Unit)
+    }
+
+    @Test
+    fun `R-31 키 하나가 MISSING이면 새로 고침을 눌러도 받기가 시작되지 않는다`() = runTest {
+        stored(dataA())
+        keys.set(FRED, MISSING)
+        val viewModel = newViewModel()
+
+        viewModel.onRefreshClick()
+        advanceUntilIdle()
+
+        assertTrue(repository.fetchCalls.isEmpty())
+        assertTrue(viewModel.uiState.value.refreshButton != RefreshButtonState.REFRESHING)
     }
 }
 

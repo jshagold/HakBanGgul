@@ -7,6 +7,8 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.AVAILABLE
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.INVALID
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshFailure
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -53,6 +55,33 @@ class MoodStatusTest {
         assertEquals(MoodStatus.LOADING, MoodStatus.of(keys(), readyNull, refresh(isRefreshing = true)))
         assertEquals(MoodStatus.LOADING, MoodStatus.of(keys(), readyNull, refresh()))
         assertEquals(MoodStatus.FAILED, MoodStatus.of(keys(), readyNull, refresh(failure = RefreshFailure.OTHER)))
+    }
+
+    // R-36의 쓰는 쪽 (시장 분위기 Specify Q-73): 앱이 켜진 뒤 끝난 받기가 있음
+
+    private fun finished(isRefreshing: Boolean = false, failure: RefreshFailure? = null) =
+        RefreshState(isRefreshing, failure, hasFinishedRefresh = true)
+
+    @Test
+    fun `R-36 판정이 없고 받는 중이 아니며 실패가 없어도 끝난 받기가 있으면 받지 못함`() {
+        assertEquals(MoodStatus.FAILED, MoodStatus.of(keys(), readyNull, finished()))
+    }
+
+    @Test
+    fun `R-36 판정이 없고 받는 중이 아니며 실패가 없고 끝난 받기가 없으면 받는 중`() {
+        assertEquals(MoodStatus.LOADING, MoodStatus.of(keys(), readyNull, refresh()))
+    }
+
+    @Test
+    fun `R-36 받는 중이면 끝난 받기가 있든 없든 받는 중`() {
+        assertEquals(MoodStatus.LOADING, MoodStatus.of(keys(), readyNull, finished(isRefreshing = true)))
+        assertEquals(MoodStatus.LOADING, MoodStatus.of(keys(), readyNull, refresh(isRefreshing = true)))
+    }
+
+    @Test
+    fun `R-36 가장 최근 실패가 있고 받는 중이 아니면 받지 못함`() {
+        assertEquals(MoodStatus.FAILED, MoodStatus.of(keys(), readyNull, refresh(failure = RefreshFailure.NO_CONNECTION)))
+        assertEquals(MoodStatus.FAILED, MoodStatus.of(keys(), readyNull, finished(failure = RefreshFailure.NO_CONNECTION)))
     }
 
     @Test

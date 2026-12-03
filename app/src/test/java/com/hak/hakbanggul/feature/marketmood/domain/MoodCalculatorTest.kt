@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.HIGH_YIELD
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.YIELD_CURVE
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
@@ -19,7 +20,7 @@ class MoodCalculatorTest {
     // 시험용 규칙에서 비중만 주식 0.75, 채권 신호 0.25로 바꾼 규칙
     private val weighted = rules.withRegimeWeights(0.75, 0.25)
 
-    private fun assess(builder: MoodTestData.Builder, rules: MoodRules = this.rules): MoodAssessment =
+    private fun assess(builder: MarketDataTestData.Builder, rules: MoodRules = this.rules): MoodAssessment =
         requireNotNull(calculator.assess(rules, builder.build())) { "판정을 낼 수 있어야 한다" }
 
     private fun MoodAssessment.indicator(id: String): IndicatorAssessment =
@@ -31,7 +32,7 @@ class MoodCalculatorTest {
 
     private fun MoodAssessment.value(id: String) = indicator(id).evidence as IndicatorEvidence.ValueEvidence
 
-    private fun score(builder: MoodTestData.Builder, id: String): Double = assess(builder).indicator(id).score
+    private fun score(builder: MarketDataTestData.Builder, id: String): Double = assess(builder).indicator(id).score
 
     // R-38, R-37
 

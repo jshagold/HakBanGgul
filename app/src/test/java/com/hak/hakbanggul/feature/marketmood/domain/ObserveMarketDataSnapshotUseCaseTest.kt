@@ -1,9 +1,14 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
+import java.time.Instant
+import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -16,8 +21,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.YearMonth
 
 // R-139, R-140 받아 둔 값과 날짜들. 가짜 저장소만으로, 화면과 받기 관리자 없이 낸다.
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -27,9 +30,9 @@ class ObserveMarketDataSnapshotUseCaseTest {
     private val repository = FakeMarketDataRepository()
     private val rulesRepository = FakeMoodRulesRepository()
 
-    private fun TestScope.useCase() = ObserveMarketDataSnapshotUseCase(rulesRepository, repository, UnconfinedTestDispatcher(testScheduler))
+    private fun TestScope.useCase() = ObserveMarketDataSnapshotUseCase(rulesRepository, repository.observeStoredSnapshot(), UnconfinedTestDispatcher(testScheduler))
 
-    private suspend fun TestScope.snapshotOf(builder: MoodTestData.Builder?): MarketDataSnapshot {
+    private suspend fun TestScope.snapshotOf(builder: MarketDataTestData.Builder?): MarketDataSnapshot {
         repository.setStored(builder, at)
         return useCase()().first()
     }

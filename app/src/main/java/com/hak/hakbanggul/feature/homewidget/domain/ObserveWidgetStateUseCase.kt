@@ -5,7 +5,7 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability
 import com.hak.hakbanggul.core.network.ApiKeyProvider
 import com.hak.hakbanggul.feature.marketmood.domain.MoodAssessment
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow

@@ -1,32 +1,21 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
-import com.hak.hakbanggul.core.model.DataSource
+import com.hak.hakbanggul.feature.marketdata.domain.DefaultMarketDataRules
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 
 // 용어: 기본 규칙
 // 항목을 더할 때는 여기에 한 줄, 화면의 IndicatorLabels와 strings.xml에 이름을 더한다.
-// 대상을 더할 때는 여기에 한 줄, 화면의 TargetLabels와 strings.xml에 이름을 더한다.
+// 대상은 시장 데이터의 기본 규칙(DefaultMarketDataRules)에 더한다.
 object DefaultMoodRules {
 
-    private fun target(id: String, ticker: String) =
-        MarketTarget(id, IndicatorSeries(DataSource.TWELVE_DATA, ticker, SeriesKind.DAILY_CLOSE))
+    // 대상과 FRED 시리즈는 시장 데이터의 기본 규칙에서 가져온다. 티커나 시리즈의 출처·종류를 여기에 다시 적지 않는다.
+    private val data = DefaultMarketDataRules.rules
+
+    private fun series(id: String): IndicatorSeries = requireNotNull(data.series(id)) { "시장 데이터의 기본 규칙에 없는 시리즈: $id" }
 
     val rules = MoodRules(
-        broadMarket = target("broad_market", "SPY"),
-        sectors = listOf(
-            target("nasdaq_100", "QQQ"),
-            target("semiconductors", "SMH"),
-            target("technology", "XLK"),
-            target("financials", "XLF"),
-            target("energy", "XLE"),
-            target("health_care", "XLV"),
-            target("consumer_discretionary", "XLY"),
-            target("consumer_staples", "XLP"),
-            target("industrials", "XLI"),
-            target("materials", "XLB"),
-            target("utilities", "XLU"),
-            target("real_estate", "XLRE"),
-            target("communication_services", "XLC"),
-        ),
+        broadMarket = data.broadMarket,
+        sectors = data.sectors,
         regime = RegimeRules(
             groups = listOf(
                 IndicatorGroupRule(
@@ -44,12 +33,12 @@ object DefaultMoodRules {
                     indicators = listOf(
                         IndicatorRule(
                             id = "yield_curve",
-                            input = IndicatorInput.Series(IndicatorSeries(DataSource.FRED, "T10Y2Y", SeriesKind.DAILY_VALUE)),
+                            input = IndicatorInput.Series(series("T10Y2Y")),
                             scoring = ScoringRule.HighIsGood(zeroFrom = 0.0, plusFrom = 0.5),
                         ),
                         IndicatorRule(
                             id = "high_yield_spread",
-                            input = IndicatorInput.Series(IndicatorSeries(DataSource.FRED, "BAMLH0A0HYM2", SeriesKind.DAILY_VALUE)),
+                            input = IndicatorInput.Series(series("BAMLH0A0HYM2")),
                             scoring = ScoringRule.LowIsGood(plusBelow = 4.0, minusAbove = 6.0),
                         ),
                     ),
@@ -84,16 +73,12 @@ object DefaultMoodRules {
                 ValuationPeriod("5y", PeriodLength(5, PeriodUnit.YEARS), 1260),
             ),
             mainPeriodId = "2y",
-            priceFetchYears = 14,
-            realYieldSeries = IndicatorSeries(DataSource.FRED, "DFII10", SeriesKind.DAILY_VALUE),
-            realYieldFetchYears = 11,
-            treasury10ySeries = IndicatorSeries(DataSource.FRED, "DGS10", SeriesKind.DAILY_VALUE),
-            policyRateSeries = IndicatorSeries(DataSource.FRED, "DFF", SeriesKind.DAILY_VALUE),
-            consumerPriceSeries = IndicatorSeries(DataSource.FRED, "CPIAUCSL", SeriesKind.MONTHLY_VALUE),
+            realYieldSeries = series("DFII10"),
+            treasury10ySeries = series("DGS10"),
+            policyRateSeries = series("DFF"),
+            consumerPriceSeries = series("CPIAUCSL"),
             yearAgoDays = 365,
             inflationTarget = 0.02,
         ),
-        fetchYears = 6,
-        closeGraceMinutes = 30,
     )
 }

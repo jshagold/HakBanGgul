@@ -9,9 +9,11 @@ import com.hak.hakbanggul.core.ui.chart.ChartColor
 import com.hak.hakbanggul.core.ui.chart.ChartLegendItem
 import com.hak.hakbanggul.core.ui.chart.ChartLegendKind
 import com.hak.hakbanggul.core.ui.chart.ChartNoData
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
+import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
 import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
@@ -24,13 +26,12 @@ import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
-import com.hak.hakbanggul.feature.marketmood.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 // 지나온 흐름의 화면 상태 (버전업-005 단위 3). 한 벌은 시험용 규칙과 데이터 A(마지막 날 2026-11-23)로 낸 것이다.
 class MoodUiMapperChartTest {
@@ -45,16 +46,16 @@ class MoodUiMapperChartTest {
     private val rules = MoodTestData.RULES
     private val eps = 1e-6f
 
-    private fun overview(builder: MoodTestData.Builder = dataA(), rules: MoodRules = this.rules): MarketOverview =
+    private fun overview(builder: MarketDataTestData.Builder = dataA(), rules: MoodRules = this.rules): MarketOverview =
         requireNotNull(calculator.assess(rules, builder.build()))
 
-    private fun regime(builder: MoodTestData.Builder = dataA(), id: String = "broad_market", range: ChartRange? = null, rules: MoodRules = this.rules) =
+    private fun regime(builder: MarketDataTestData.Builder = dataA(), id: String = "broad_market", range: ChartRange? = null, rules: MoodRules = this.rules) =
         requireNotNull(mapper.regimeDetail(overview(builder, rules), id, range))
 
-    private fun price(builder: MoodTestData.Builder = dataA(), id: String = "broad_market", range: ChartRange? = null, rules: MoodRules = this.rules) =
+    private fun price(builder: MarketDataTestData.Builder = dataA(), id: String = "broad_market", range: ChartRange? = null, rules: MoodRules = this.rules) =
         requireNotNull(mapper.pricePositionDetail(overview(builder, rules), id, range))
 
-    private fun rate(builder: MoodTestData.Builder = dataA(), range: ChartRange? = null) =
+    private fun rate(builder: MarketDataTestData.Builder = dataA(), range: ChartRange? = null) =
         requireNotNull(mapper.rateBurdenDetail(overview(builder), range))
 
     private fun months(n: Int) = UiText(R.string.period_months, listOf(n))
@@ -581,7 +582,7 @@ class MoodUiMapperChartTest {
 
     // R-64, R-69, R-70 금리 부담 근거 네 줄
 
-    private fun lines(builder: MoodTestData.Builder) = rate(builder).main.evidence.flatMap { it.lines }
+    private fun lines(builder: MarketDataTestData.Builder) = rate(builder).main.evidence.flatMap { it.lines }
     private fun same(value: String) = UiText(R.string.rate_evidence_real_yield_same, listOf(value))
 
     @Test

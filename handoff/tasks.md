@@ -1,99 +1,204 @@
-# Tasks: 시장 분위기 버전업-007
+# Tasks: 시장 데이터 신규 개발
 
-기능: 시장 분위기
-변경: 버전업-007 (CS-008)
-기준 Plan: 7.0.0
-상태: 구현 중
+기능: 시장 데이터
+변경: 신규 개발 (CS-009)
+기준 Plan: 1.0.0
+상태: 작성 중
 
 | 전달 | 날짜 | 이유 |
 |---|---|---|
-| 1 | 2026-12-02 | 최초 전달 |
 
 ## 1. 개요
-시장 분위기는 미국 시장의 장세와, 지금 장이 평소와 비교해 어디쯤인지(주가 위치, 금리 부담)를 근거와 지나온 흐름과 함께 보여 주는 기능이다.
-이번에는 장세 화면(전체 시장과 섹터)의 근거에서 주식 묶음의 항목 줄 셋(평균 대비, 고점 대비, 평균의 기울기)을 한 덩이로 묶어, 덩이 전체를 한 번에 누르고 ›를 하나만 둔다. 세 줄이 모두 같은 항목 상세(그 ETF의 종가)를 열어 줄마다 나눌 까닭이 없기 때문이다. 채권 신호 두 줄은 서로 다른 항목이라 지금처럼 줄마다 누른다. 덩이를 눌렀을 때 넘기는 ItemLink(시리즈 ID, 처음 범위)는 지금 주식 줄 셋이 저마다 넘기던 것과 같다.
-바뀌는 것은 시장 분위기 Presentation의 화면 상태, MoodUiMapper, MoodCards, MoodPreviewData와 공용 테마의 값 하나뿐이다. 계산, 받기, 저장, ViewModel, 화면 문구, 이동(AppNavHost), 주가 위치·금리 부담 화면의 근거, 다른 기능(설정, 홈 화면 위젯, 항목 차트)의 코드는 건드리지 않는다. 이 지시는 커밋 `5f4280b`의 코드를 보고 썼다. 코드 규칙은 저장소 맨 위 `CLAUDE.md`를 따른다.
+시장 데이터는 학반꿀이 쓰는 시장 값(대상 ETF 14개의 일 종가와 FRED 시리즈 여섯)을 어느 출처에서, 언제, 얼마나 받아 기기에 둘지 정하는 기능이다. 지금은 이 일이 시장 분위기(`feature/marketmood`) 안에 판정·화면과 섞여 있다.
+이번 변경은 기능 나누기(리팩토링)다. 받기·저장·최신 가르기·나눠 받기·뒤에서 미리 받기 코드를 새 기능 폴더 `feature/marketdata`로 옮기고, 그 코드가 판정(MoodCalculator, ObserveMoodUseCase)과 판정의 규칙(MoodRules)을 쓰지 않게 끊는다. 쓰는 사람에게 보이는 것은 바뀌지 않는다. 옮기는 클래스의 이름과 동작은 그대로이고, 있던 테스트를 함께 옮겨 그대로 통과시키는 것이 이번 변경의 확인이다. 뜻이 바뀌는 곳은 아래 지시에 "뜻이 바뀜"으로 적은 셋뿐이다.
+다른 기능(시장 분위기, 홈 화면 위젯, 항목 차트)의 코드는 옮긴 것을 가리키는 곳과 지시에 적은 곳만 고친다. 장세·매매 판단의 계산, 화면의 모양과 문구, 설정은 건드리지 않는다. 이 지시는 커밋 `82efd15`의 코드를 보고 썼다. 코드 규칙은 저장소 맨 위 `CLAUDE.md`를 따른다.
 
 ## 2. 구현 단위
 
-### 단위 1: 장세 근거의 항목 줄 덩이
+### 단위 1: 시장 데이터 기능 떼어 내기
 
-화면 상태에서 ItemLink를 옮기면 MoodCards와 MoodPreviewData도 함께 바꿔야 컴파일되므로 한 단위로 둔다.
+옮기는 코드와 그것을 쓰는 다른 기능의 코드를 함께 고쳐야 컴파일되므로 한 단위로 둔다.
 
 **만들거나 고칠 것**
-- 신규 IndicatorBlockUiState (feature/marketmood/presentation, `MarketMoodUiState.kt`)
-- 수정 GroupUiState, IndicatorUiState (feature/marketmood/presentation, `MarketMoodUiState.kt`)
-- 수정 MoodUiMapper (feature/marketmood/presentation)
-- 수정 MoodCards (feature/marketmood/presentation): 신규 IndicatorBlockRow, 삭제 IndicatorRow
-- 수정 MoodPreviewData (feature/marketmood/presentation)
-- 수정 공용 테마의 AppDimens (core/ui/theme)
-- 수정 MoodUiMapperTest, MoodUiMapperChartTest (테스트, feature/marketmood/presentation)
+
+시장 데이터 (feature/marketdata). "옮김"은 `feature/marketmood`의 같은 이름 파일을 이 위치로 옮기는 것이다(패키지 선언과 가져오는 곳을 맞춤).
+- 옮김 MarketDataRepository, StoredMarketData, FetchResult (feature/marketdata/domain)
+- 옮김 SeriesRequest, RefreshStamp (feature/marketdata/domain)
+- 옮김 MarketTarget, IndicatorSeries, SeriesKind (feature/marketdata/domain)
+- 옮김 MarketCloseTimes, FetchPacing, RefreshProgressListener (feature/marketdata/domain)
+- 옮김·수정 FetchFreshness (feature/marketdata/domain)
+- 옮김·수정 RefreshMarketDataUseCase, RefreshOutcome, RefreshFailure (feature/marketdata/domain)
+- 옮김·수정 MarketDataRefresher, RefreshState, RefreshCondition, RefreshRequestResult (feature/marketdata/domain)
+- 옮김·수정 RequestRefreshUseCase, ObserveRefreshStateUseCase, ObserveSourceKeysUseCase (feature/marketdata/domain)
+- 신규 MarketDataRules, FredSeriesRule (feature/marketdata/domain)
+- 신규 DefaultMarketDataRules (feature/marketdata/domain)
+- 신규 MarketDataRulesRepository (feature/marketdata/domain)
+- 신규 StoredMarketSnapshot, ObserveStoredMarketSnapshotUseCase (feature/marketdata/domain)
+- 옮김 TwelveDataTimeSeriesApi, FredObservationsApi, TwelveDataTimeSeriesDto, FredObservationsDto, MarketResponseMapper, MarketDataRepositoryImpl (feature/marketdata/data)
+- 신규 MarketDataRulesRepositoryImpl (feature/marketdata/data)
+- 신규 MarketDataModule, MarketDataEntryPoint (feature/marketdata/di)
+- 옮김·수정 CloseRefreshWorker, CloseRefreshScheduler (feature/marketdata/presentation)
+
+시장 분위기 (feature/marketmood)
+- 수정 MoodRules, ValuationRules, DefaultMoodRules (feature/marketmood/domain)
+- 수정 ObserveMoodUseCase, ObserveMarketOverviewUseCase, ObserveMarketDataSnapshotUseCase, ObserveMoodStatusUseCase, MoodStatus (feature/marketmood/domain)
+- 수정 MarketMoodViewModel, DetailViewModels (feature/marketmood/presentation)
+- 수정 MarketMoodModule (feature/marketmood/di): 옮긴 묶기와 제공을 뺀다
+- 삭제 MarketMoodEntryPoint (feature/marketmood/di): MarketDataEntryPoint로 옮김
+- 수정 그 밖에 옮긴 클래스를 가져오는 파일(가져오는 곳만)
+
+홈 화면 위젯, 항목 차트, 앱
+- 수정 홈 화면 위젯의 WidgetRefreshCoordinator, ObserveWidgetStateUseCase 등 옮긴 클래스를 가져오는 파일 (feature/homewidget, 가져오는 곳만)
+- 수정 항목 차트의 ItemKind 등 옮긴 클래스를 가져오는 파일 (feature/itemchart, 가져오는 곳만)
+- 수정 MainActivity (맨 위 패키지, 가져오는 곳만)
+
+테스트 (app/src/test/java/com/hak/hakbanggul/)
+- 옮김 feature/marketmood/data의 MarketDataRepositoryImplFetchTest, MarketDataRepositoryImplTest, MarketResponseMapperTest → feature/marketdata/data
+- 옮김 feature/marketmood/domain의 FetchFreshnessTest, MarketCloseTimesTest, MarketDataRefresherTest, MarketDataRefresherBatchTest, MarketDataRefresherProgressTest, RefreshMarketDataUseCaseTest, ObserveSourceKeysUseCaseTest → feature/marketdata/domain
+- 나눠 옮김 MarketMoodExposedUseCaseTest, MoodRulesTest, ObserveMarketDataSnapshotUseCaseTest, MarketMoodFakes (아래 테스트 지시)
+- 수정 그 밖에 MarketDataRefresher, RefreshMarketDataUseCase, ObserveMoodUseCase 등을 만들어 쓰는 테스트(MarketMoodViewModelTest, DetailViewModelsTest, ObserveMoodStatusUseCaseTest, MoodStatusTest, WidgetTestFixture, ItemDetailViewModelTest 등): 만드는 모양과 가져오는 곳만
 
 **지시**
 
-화면 상태
-- 항목 줄 덩이 IndicatorBlockUiState를 새로 둔다(용어: 항목 줄 덩이). 장세 근거의 묶음 카드에서 한 번에 누르는 항목 줄들이다. 가진 것: `indicators: List<IndicatorUiState>`(덩이 안의 항목 줄, 규칙의 순서, 하나 이상), `link: ItemLink?`(덩이를 눌렀을 때 여는 것). 매매 판단 근거의 덩이(EvidenceBlockUiState)와 같은 모양이다. (P-79)
-- IndicatorUiState에서 `link`를 뺀다. 항목 줄의 이동은 덩이에만 둔다. 그 밖의 필드(이름, 덧붙이는 글, 근거 숫자, 점수 등)는 그대로다. (P-69, P-79)
-- GroupUiState의 생성자 인자 `indicators`를 `blocks: List<IndicatorBlockUiState>`로 바꾼다. `indicators: List<IndicatorUiState>`는 생성자 인자가 아니라 덩이들의 줄을 차례대로 펼친 값으로 남긴다. 덩이와 줄이 두 목록으로 따로 있어 어긋나는 일이 없게 하려는 것이다. 그 밖의 필드는 그대로다. (P-79)
+옮기기 (P-01)
+- 옮기는 클래스의 이름, 밖에 내놓는 함수, 동작, 주석(`용어:` 포함)은 아래에 적은 곳 말고는 바꾸지 않는다. 계층(domain, data, di, presentation)도 지금과 같다.
+- 새 기능의 영어 이름은 `marketdata`다. 새 기능 폴더에서 처음 선언하는 곳 위에 `// 용어: 시장 데이터` 주석을 단다(MarketDataRules 위). 새로 만드는 클래스의 이름과 그 용어는 아래와 같다: 이 기능의 규칙 MarketDataRules, 이 기능의 기본 규칙 DefaultMarketDataRules, FRED 시리즈의 받는 규칙 FredSeriesRule, 받아 둔 값과 기준 날짜 StoredMarketSnapshot. 저마다 선언 위에 `// 용어:` 주석을 단다.
+- 시장 데이터의 코드는 다른 기능(`feature.` 아래 다른 패키지)을 가져오지 않는다. `core`와 Android·라이브러리만 쓴다. 옮긴 뒤에도 MoodRules, MoodCalculator, ObserveMoodUseCase 등 시장 분위기의 것을 쓰는 곳이 남으면 아래 지시대로 끊는다. 끊을 수 없으면 거꾸로 쓰지 말고 SPEC-ISSUE로 적는다. (Specify Q-02, P-01)
 
-매퍼
-- MoodUiMapper가 장세 화면(전체 시장과 섹터)의 묶음 카드를 만들 때, 묶음마다 항목 줄을 규칙의 순서대로 보며 바로 앞 줄과 ItemLink가 같으면(시리즈 ID와 처음 범위 모두) 같은 덩이에 넣고, 다르면 새 덩이를 연다. 이어지는 줄만 묶는다: 같은 ItemLink라도 사이에 다른 줄이 끼면 다른 덩이다. 덩이를 가르는 기준은 대상의 종가를 쓰는 항목인지가 아니라 같은 것을 여는지다. (P-79, R-125)
-- 줄마다의 ItemLink를 내는 법(`linkOf`)은 지금 그대로다: 그 대상의 종가를 받는 항목은 그 대상의 종가 시리즈 ID, 정해진 시리즈를 받는 항목은 그 시리즈 ID, 처음 범위는 장세의 메인 기간과 같은 이름의 범위(지금 3개월)이고 차트에서 고른 범위와 상관없다. 그래서 기본 규칙으로는 주식 세 줄이 한 덩이(전체 시장 `SPY`, 섹터는 그 섹터의 ETF), 채권 신호 두 줄이 한 줄짜리 덩이 둘(`T10Y2Y`, `BAMLH0A0HYM2`)이다. (P-69, P-79, R-125, R-130, R-138)
-- 항목 줄의 글과 점수를 만드는 법은 바꾸지 않는다. 항목 줄 하나를 만드는 곳(`indicatorState`)은 ItemLink를 받지 않는다. (P-79)
-- 주가 위치 화면의 근거 덩이(두 줄이 한 덩이), 금리 부담 화면의 근거 네 덩이, 다른 기간 카드의 근거 숫자와 묶음 이름 줄에 ItemLink를 두지 않는 것은 그대로다. (P-69, R-125)
+이 기능의 규칙 (P-02, P-03, P-17, R-07, R-08, R-12, R-13)
+- FredSeriesRule: `series: IndicatorSeries`, `fetchYears: Int`(받는 기간, 해).
+- MarketDataRules가 가진 것: `broadMarket: MarketTarget`(전체 시장), `sectors: List<MarketTarget>`(섹터, 이 순서가 화면의 순서), `closeFetchYears: Int`(대상의 종가의 받는 기간, 해), `fredSeries: List<FredSeriesRule>`(FRED 시리즈와 받는 기간, 이 순서), `closeGraceMinutes: Int`(장 마감의 여유 시간, 분). 함수:
+  - `targets(): List<MarketTarget>`: 전체 시장, 그 뒤 섹터 순서.
+  - `target(id: String): MarketTarget?`: 대상 ID로 찾음.
+  - `series(id: String): IndicatorSeries?`: FRED 시리즈를 시리즈 ID로 찾음.
+  - `fetchYearsBySeries(): Map<IndicatorSeries, Int>`: 받을 시리즈마다 받는 기간. 차례는 대상의 종가(`targets()` 순서, 모두 `closeFetchYears`) → `fredSeries`의 차례. 시리즈 ID가 같은 것이 여럿이면 처음 나온 것 하나만 두고 그중 긴 기간을 쓴다. 지금 MoodRules의 같은 함수와 같은 순서와 값을 낸다.
+- DefaultMarketDataRules의 값(지금 DefaultMoodRules의 값 그대로):
+  - 전체 시장: ID `broad_market`, `SPY`. 섹터 차례대로: `nasdaq_100` QQQ, `semiconductors` SMH, `technology` XLK, `financials` XLF, `energy` XLE, `health_care` XLV, `consumer_discretionary` XLY, `consumer_staples` XLP, `industrials` XLI, `materials` XLB, `utilities` XLU, `real_estate` XLRE, `communication_services` XLC. 모두 출처 TWELVE_DATA, 값의 종류 DAILY_CLOSE, 종가 시리즈 ID는 그 티커.
+  - 종가의 받는 기간 14.
+  - FRED 시리즈 차례대로(모두 출처 FRED): `T10Y2Y` DAILY_VALUE 6년, `BAMLH0A0HYM2` DAILY_VALUE 6년, `DFII10` DAILY_VALUE 11년, `DGS10` DAILY_VALUE 6년, `DFF` DAILY_VALUE 6년, `CPIAUCSL` MONTHLY_VALUE 6년. 소비자물가는 그 달 1일의 날짜로 담는 달마다의 값이라 MONTHLY_VALUE로 두어, 장이 끝나지 않은 날 거르기(DAILY_CLOSE만)와 섞이지 않게 한다(지금과 같다). (P-18)
+  - 장 마감의 여유 시간 30분.
+- MarketDataRulesRepository: `fun observe(): Flow<MarketDataRules>`. MarketDataRulesRepositoryImpl은 DefaultMarketDataRules를 내준다(지금 MoodRulesRepositoryImpl과 같은 방식).
+- 티커와 FRED 시리즈 ID, 받는 기간, 여유 시간을 적는 곳은 DefaultMarketDataRules 하나다(단일 진실 공급원).
 
-그리기
-- MoodCards의 묶음 카드(GroupCard)는 덩이마다 IndicatorBlockRow 하나를 그린다. 줄 하나짜리 덩이도 여러 줄 덩이도 같은 IndicatorBlockRow로 그린다. 지금의 IndicatorRow는 지운다. LineRow(첫 화면이 씀), EvidenceBlockRow, ItemChevron은 그대로 쓴다. (P-80)
-- IndicatorBlockRow의 모양 (P-80, R-125)
-  - 위에 구분선 하나(지금 항목 줄 위의 구분선과 같다). 그래서 묶음 이름 줄과 첫 덩이 사이, 덩이와 덩이 사이에만 구분선이 있다.
-  - 위아래 여백 12(지금 항목 줄과 같은 값).
-  - 왼쪽에 덩이의 줄들을 위에서 아래로 둔다. 줄마다 지금 항목 줄과 같은 모양이다: 이름과 덧붙이는 글, 그 아래 근거 숫자(이름과 근거 숫자 사이는 지금처럼 `nameGap`), 오른쪽에 점수. 덩이 안의 줄 사이는 12이고 구분선이 없다.
-  - 줄들의 오른쪽(점수 오른쪽, 사이는 지금의 `indicatorChevronGap`)에 › 하나를 덩이의 세로 가운데에 둔다. ›의 크기와 모양은 지금 근거 줄의 ›(ItemChevron)와 같다.
-  - 덩이 전체(위아래 여백 포함)가 누르는 자리이고 높이는 지금의 `evidenceRowMinHeight`(44) 이상이다. 누르면 받은 콜백 `onOpenItem`을 그 덩이의 ItemLink로 한 번 부른다.
-  - 콜백이 없거나(null) 덩이에 ItemLink가 없으면 ›를 그리지 않고 누를 수 없다. 줄의 배치는 같다.
-  - 줄 하나짜리 덩이는 지금의 채권 신호 줄과 같은 모양이 된다.
-- 덩이 안의 줄 사이 12는 AppDimens에 새 값 `indicatorBlockLineGap`(12)으로 둔다. 같은 숫자인 `rowContentGap`은 가로 사이라 뜻이 달라 쓰지 않는다(한쪽을 바꿀 때 다른 쪽이 따라 바뀌지 않게). 그 밖(위아래 여백, ›의 크기와 사이, 누르는 높이 44, 구분선)은 있는 값을 쓴다. (P-80)
-- 장세 화면(전체 시장)의 근거 묶음 카드는 시안 `https://claude.ai/artifact/LuRSF8bSPDqruAbnUSfye9`의 아래 두 화면의 묶음 카드와 같은 모양으로 만든다. 모양의 값(색, 크기, 간격, 모서리)은 시안의 HTML에서 가져온다. 문구와 동작은 이 지시의 글이 맞다. 시안의 숫자는 예시다. (R-94, R-125)
-  - "전체 장세 화면 + 지나온 흐름 (3개월로 열림. 근거: 주식 세 줄은 한 덩이로 › 하나, 채권 신호는 줄마다 항목 상세)"
-  - "전체 장세 화면 · 지나온 흐름을 1년으로 보고 짚었을 때, 다른 기간 카드의 작은 차트 (주식 근거는 한 덩이)"
-  - 섹터의 장세 화면도 같은 덩이 모양이다. 위쪽 줄과 묶음 카드의 글만 시안 "섹터의 장세 화면 · 반도체 SMH"를 따르고, 주식 묶음의 덩이와 ›는 위의 두 화면을 따른다.
-  - 시안 "전체 장세 화면 (근거와 다른 기간)"과 "섹터의 장세 화면 · 반도체 SMH"에서 주식 항목 줄이 줄마다 구분선으로 나뉘어 있고 ›가 없는 것은 지난 버전의 모습이라 따르지 않는다.
-- RegimeScreen과 그 밖의 화면 Composable, ViewModel은 고칠 것이 없다. RegimeScreen이 묶음 카드에 넘기는 `onOpenItem`도 그대로다. (P-79, P-80)
+시장 분위기의 규칙 (P-03)
+- MoodRules에서 `fetchYears`, `closeGraceMinutes`, `fetchYearsBySeries()`를 뺀다. ValuationRules에서 `priceFetchYears`, `realYieldFetchYears`를 뺀다. 그 밖의 필드와 함수(`broadMarket`, `sectors`, `targets()`, `target(id)` 등)는 그대로다.
+- DefaultMoodRules는 대상(`broadMarket`, `sectors`)을 DefaultMarketDataRules의 것으로 채우고, 장세의 채권 신호 항목(`T10Y2Y`, `BAMLH0A0HYM2`)과 매매 판단의 시리즈(`DFII10`, `DGS10`, `DFF`, `CPIAUCSL`)는 DefaultMarketDataRules의 `series(ID)`로 가져온다. DefaultMoodRules에 티커나 시리즈의 출처·종류를 다시 적지 않는다. 그 밖의 값(장세·매매 판단의 숫자)은 그대로다.
+- MoodRulesRepository와 그 구현, 계산기, 화면은 MoodRules를 지금처럼 쓴다.
 
-미리보기
-- MoodPreviewData의 장세 근거 묶음(`groups()`)을 덩이로 만든다: 주식 세 줄은 ItemLink(`SPY`, 3개월)가 있는 한 덩이, 채권 신호는 줄마다 ItemLink가 있는 덩이다. RegimeScreen의 미리보기들은 MoodPreviewData를 써서 따로 고칠 것이 없다. 콜백을 넘긴 미리보기에서 주식 덩이에 ›가 하나, 채권 신호 줄마다 ›가 하나 보여야 한다. (P-79, P-80)
+받기 (P-05, P-07, P-12, P-19, P-20, P-21, P-22, P-23, P-24, P-25, P-26, P-27)
+- FetchFreshness, RefreshMarketDataUseCase, MarketDataRefresher, ObserveSourceKeysUseCase, CloseRefreshScheduler는 MoodRules와 MoodRulesRepository 대신 MarketDataRules와 MarketDataRulesRepository를 받는다. 쓰는 함수(`targets()`, `broadMarket`, `fetchYearsBySeries()`, `closeGraceMinutes`)의 뜻은 그대로다.
+- RefreshMarketDataUseCase는 MoodCalculator를 받지 않는다. 모든 요청이 끝난 뒤 받아 둔 값으로 판정을 낼 수 있는지 보는 일(`assessStored`, `canAssess`)을 지운다. 결과는 아래와 같다(뜻이 바뀜: 받아 저장했는데 판정을 낼 수 없어도 Success). (Specify Q-03, P-12, R-17)
+  - 오류 가운데 무료 한도 넘음이 있으면 Failure(RATE_LIMITED), 아니면 연결 안 됨이 있으면 Failure(NO_CONNECTION), 아니면 모든 요청이 성공하고 보내지 않은 묶음이 없고 저장에 실패하지 않았으면 Success, 그 밖은 Failure(OTHER). 키 거절과 키를 쓸 수 없음(KEY_REJECTED, KEY_INVALID, KEY_MISSING), 읽을 수 없음, 저장하지 못함은 OTHER다. (R-17, R-18, R-19)
+  - 그 밖의 동작(시작한 때·끝난 때·보낸 때 적기, 최신이 아닌 ETF만 받기, 시리즈마다 받는 기간 전부터 요청, 7종목씩 묶어 65초 간격, 첫 묶음도 앞선 요청으로부터 65초, 요청마다 10초 제한, 장이 끝나지 않은 날의 종가 거르기, 요청마다 값·받은 때·받은 기간 저장, 키 거절이면 남은 묶음을 보내지 않음, 리스너에 진행 알리기)은 그대로다. (R-04, R-09, R-12, R-13~R-16, R-22, R-23, R-26, R-33, P-10, P-11, P-13, P-16, P-19~P-22, P-24, P-27, P-29)
+- MarketDataRefresher는 ObserveMoodUseCase를 받지 않는다. WHEN_STALE에서 "판정이 없음"(`mood == null`)을 뺀다(뜻이 바뀜). 남는 WHEN_STALE은: 출처의 키가 모두 쓸 수 있음이고, 최신이 아닌 대상이 있거나(받아 둔 종가가 없는 대상, 받은 기간이 없거나 짧은 대상 포함), FRED를 마지막으로 받은 때(FRED 시리즈마다 받은 때 가운데 가장 이른 때. 하나라도 없으면 없음)가 없거나 지금보다 뒤거나 6시간을 넘었거나, 짧게 받은 FRED 시리즈가 있을 때다. "FRED의 값을 받은 적이 없다"는 받은 때가 없는 것이라 따로 코드를 두지 않는다. WHEN_KEYS_AVAILABLE, WHEN_NOT_RECENTLY_STARTED는 그대로다. (Specify Q-04, P-07, P-23, P-25, P-26, P-30, R-02, R-31)
+- MarketDataRefresher에 `fun start(condition: RefreshCondition)`을 더한다: 앱 범위에서 조건을 따져 맞으면 받기를 시작하고, 곧바로 돌아온다(기다리지 않는다). 받는 중이면 아무것도 하지 않는다. `onScreenShown()`은 지우고 그 자리는 `start(RefreshCondition.WHEN_STALE)`이 맡는다. 기다리는 `request(condition)`, 키가 모두 쓸 수 있음으로 바뀌면 받는 것, 겹쳐 시작하지 않는 것, 받기를 앱 범위에서 끝까지 돌리는 것은 그대로다. 조건 없이 시작하는 `refresh()`는 이 클래스 안(키가 바뀔 때)과 테스트에서만 쓰고 다른 기능에는 내놓지 않는다. (P-05, P-06, R-01, R-03, R-06, R-28, R-30)
+- RequestRefreshUseCase에 `fun start(condition: RefreshCondition)`을 더한다(MarketDataRefresher.start를 부름). `suspend operator fun invoke(condition): RefreshRequestResult`는 그대로다. (P-06, R-30, R-31)
+
+받기 상태에 더하는 값 (P-33, R-32, R-36, Specify Q-06. 뜻이 바뀜: 새 값)
+- RefreshState의 생성자 인자 맨 뒤에 `hasFinishedRefresh: Boolean = false`를 더한다(용어: 앱이 켜진 뒤 끝난 받기가 있음). 앱이 켜진 뒤 끝난 받기(성공이든 실패든, 누가 시작했든)가 있으면 참이다.
+- MarketDataRefresher가 받기가 끝나 받는 중을 풀 때 참으로 한다. 다음 받기를 시작할 때 다른 진행 값(전체 시장의 값을 받음, 받을 차례인 ETF, 아직 보내지 않은 종목 수)은 지금처럼 비우되 이 값은 지우지 않는다. 메모리에만 둔다(새로 만든 받기 관리자는 거짓).
+- 그 밖의 RefreshState 필드와 기본값은 그대로다.
+
+받아 둔 값과 기준 날짜 (P-31, R-10, R-34, R-35)
+- StoredMarketSnapshot이 가진 것: `rules: MarketDataRules`, `values: Map<String, List<DailyValue>>`(시리즈 ID마다 받아 둔 값 그대로, 날짜 오름차순), `targetAsOfDates: Map<String, LocalDate>`(대상 ID마다 그 대상의 종가 시리즈의 가장 늦은 날. 종가가 없는 대상은 넣지 않음. `targets()` 차례), `broadMarketAsOfDate: LocalDate?`(전체 시장의 종가의 가장 늦은 날. 없으면 null).
+- ObserveStoredMarketSnapshotUseCase: 생성자로 MarketDataRulesRepository, MarketDataRepository, `@DefaultDispatcher` CoroutineDispatcher를 받는다. `operator fun invoke(): Flow<StoredMarketSnapshot>`. 규칙과 받아 둔 값(값이 같으면 거름)을 합쳐 내고, 같은 값이면 내지 않으며, 계산용 디스패처에서 돈다. 화면이나 받기 관리자 없이 받아 둔 값으로 낸다. 기준 날짜를 내는 법은 지금 ObserveMarketDataSnapshotUseCase의 `targetAsOfDates`, `broadMarketAsOfDate`와 같다.
+
+내놓는 것 (P-04)
+- 다른 기능이 쓰는 것은 RequestRefreshUseCase, ObserveRefreshStateUseCase, ObserveStoredMarketSnapshotUseCase, ObserveSourceKeysUseCase와 그 모델(MarketDataRules, FredSeriesRule, MarketTarget, IndicatorSeries, SeriesKind, StoredMarketSnapshot, RefreshCondition, RefreshRequestResult, RefreshState, RefreshFailure)뿐이다. MarketDataRepository, MarketDataRefresher, RefreshMarketDataUseCase, FetchFreshness, FetchPacing, MarketCloseTimes, CloseRefreshScheduler는 다른 기능이 쓰지 않는다. 지금 시장 분위기의 UseCase 주석에 적힌 "다른 기능에 내놓는 것" 목록도 이것에 맞춰 고친다(시장 데이터 쪽과 시장 분위기 쪽 모두).
+
+저장 (P-14, P-15, P-24, P-29, R-20~R-24)
+- `core/network`의 ApiKeyInterceptor(키 붙이기, 키를 쓸 수 없으면 보내지 않기, 키 거절을 거절된 키와 함께 알리기), SourceCallExecutor, SourceResponseClassifier는 고치지 않는다. 옮긴 두 Api는 지금처럼 키를 붙이는 출처별 Retrofit으로 만든다. (P-08, P-09, R-27, R-29)
+- MarketDataRepositoryImpl은 그대로 옮긴다. `sync_stamps`의 행 이름(`market_mood_fetched:`, `market_mood_fetch_years:`, `market_mood_refresh_started`, `market_mood_refresh_finished`, `twelve_data_last_request`)과 표, DB 버전은 바꾸지 않는다. 앱을 이 버전으로 바꾼 뒤에도 받아 둔 값과 받은 때·받은 기간을 그대로 읽어 다시 받지 않게 하려는 것이다.
+
+조립과 뒤에서 미리 받기 (P-28, P-32, R-05)
+- MarketDataModule(`@InstallIn(SingletonComponent::class)`): MarketDataRepository → MarketDataRepositoryImpl, MarketDataRulesRepository → MarketDataRulesRepositoryImpl을 `@Singleton`으로 묶고, 두 Api(키를 붙이는 출처별 Retrofit으로 만듦)와 FetchPacing(7종목, 65초, 10초)을 제공한다. 지금 MarketMoodModule의 것을 옮긴다. MarketMoodModule에는 MoodRulesRepository 묶기만 남는다.
+- MarketDataEntryPoint: `marketDataRefresher()`, `closeRefreshScheduler()`와 그것을 얻는 함수(지금 `marketMoodEntryPoint(context)`와 같은 모양, 이름 `marketDataEntryPoint(context)`). CloseRefreshWorker가 이것을 쓴다.
+- CloseRefreshWorker, CloseRefreshScheduler는 Presentation에 그대로 옮긴다. 작업 이름을 `hakbanggul.marketmood.close_refresh`에서 `hakbanggul.marketdata.close_refresh`로 바꾼다. Worker 클래스의 패키지가 바뀌어, 옛 이름으로 기다리던 작업은 돌 때 실패로 끝나고(앱은 멈추지 않음), 새 이름이면 앱을 바꾼 뒤 처음 연 때 KEEP으로 새 작업이 들어간다. 이 까닭을 작업 이름 위 주석에 적는다. 그 밖의 동작(다음 날마다의 장 마감까지 기다림, 연결이 있을 때, WHEN_STALE로 청해 끝나기를 기다림, 끝나면 APPEND_OR_REPLACE로 다음 차례, 앱을 열 때 KEEP)은 그대로다.
+- MainActivity는 시장 데이터의 CloseRefreshScheduler를 가져오고, 하는 일은 그대로다.
+
+다른 기능 쪽 코드 (P-03, P-04, P-06, P-31, P-33)
+- 시장 분위기의 ObserveMoodUseCase, ObserveMarketOverviewUseCase는 받아 둔 값을 MarketDataRepository 대신 ObserveStoredMarketSnapshotUseCase의 `values`에서 받는다. 계산, 디스패처, 앱 범위에서 한 번 계산하기, 계산 중을 내는 것은 그대로다.
+- 시장 분위기의 ObserveMarketDataSnapshotUseCase는 받아 둔 값과 대상마다·전체 시장의 기준 날짜를 ObserveStoredMarketSnapshotUseCase에서 받고, FRED 시리즈마다의 날(`seriesDates`)과 물가의 달(`inflationMonth`)은 지금처럼 스스로 낸다. 모델 MarketDataSnapshot(규칙은 MoodRules)의 모양과 값은 그대로다. 항목 차트는 이것을 지금처럼 쓴다.
+- MarketMoodViewModel은 MarketDataRefresher 대신 RequestRefreshUseCase와 ObserveRefreshStateUseCase를 받는다: `onScreenShown()` → `requestRefresh.start(WHEN_STALE)`, `onRefreshClick()`과 `onRetryClick()` → `requestRefresh.start(WHEN_KEYS_AVAILABLE)`, 받기 상태 → ObserveRefreshStateUseCase. 새로 고침이 키가 모두 쓸 수 있을 때만 받게 되지만, 키를 쓸 수 없으면 본문이 키 안내라 보이는 것은 같다. (P-06)
+- 상세 화면의 ViewModel 넷(DetailViewModels)과 ObserveMoodStatusUseCase도 받기 상태를 ObserveRefreshStateUseCase에서 받는다.
+- MoodStatus.of의 받는 중·받지 못함 가름을 고친다(뜻이 바뀜: 지금 보이는 것을 지키려는 고침). 위에서부터: 키 가운데 하나라도 AVAILABLE이 아니면 KEY_GUIDE, 한 벌이 계산 중이면 CALCULATING, 한 벌이 있으면 ASSESSMENT, 받는 중이면 LOADING, 가장 최근 실패가 있거나 `hasFinishedRefresh`가 참이면 FAILED, 그 밖은 LOADING. 받기는 성공했는데 판정을 낼 수 없는 때가 받지 못함이 되고, 앱을 켠 뒤 받기 전은 지금처럼 받는 중이다. (P-33, Plan Q-03)
+- MarketMoodViewModel의 받지 못함 본문의 글은 가장 최근 실패가 없으면 그 밖(OTHER)의 글("잠시 뒤 다시 해 주세요.")로 한다(지금은 실패가 있다고 여기고 꺼낸다). 실패가 있으면 지금처럼 그 원인의 글이다.
+- 홈 화면 위젯, 항목 차트, 앱의 나머지는 가져오는 곳만 바꾼다. 위젯이 쓰는 청(기다리는 `invoke`)과 조건, 결과, 받기 상태는 그대로다.
 
 **테스트 지시**
 
-있던 테스트를 고치는 법
-- MoodUiMapperTest에서 IndicatorUiState를 ItemLink와 함께 만들던 기대 값(장세 근거의 항목 줄 셋)은 ItemLink를 빼고, 이동은 덩이의 기대 값으로 옮긴다.
-- MoodUiMapperChartTest의 `R-125 장세 화면의 항목 줄 다섯의 이동`은 아래 R-125(누를 수 있는 근거에만 ItemLink)의 첫 두 경우(덩이마다의 ItemLink와 줄 수)로 바꾼다.
-- `.indicators`로 항목 줄의 글과 점수를 보는 있던 테스트는 그대로 둔다. GroupUiState나 IndicatorUiState를 만들어 쓰는 다른 테스트가 있으면 만드는 모양만 맞춘다. 어느 테스트든 경우와 기대 값을 줄이지 않는다.
+옮기는 법
+- 옮기는 코드의 테스트는 같은 이름으로 시장 데이터의 테스트 패키지로 옮긴다. 테스트의 경우(Given / When / Then)와 기대 값은 아래 "뜻이 바뀌는 테스트"와 "새 테스트" 말고는 바꾸지 않는다. 만드는 모양(생성자에 넘기는 것, 규칙의 종류)과 가져오는 곳만 맞춘다.
+- 테스트 이름의 요구사항 번호는 시장 분위기의 번호에서 이 지시의 번호로 바꾼다. 대응은 아래 표와 같다. 번호가 둘 이상 붙은 이름은 저마다 바꾸고, 표에 없는 번호(시장 분위기에 남는 R-04, R-18, R-58 등)는 그대로 둔다.
 
-R-125 (누를 수 있는 근거에만 ItemLink)
-- Given 기본 규칙, 전체 시장의 메인 장세를 낼 수 있는 받아 둔 값 / When 전체 시장의 장세 화면 상태를 만든다 / Then 주식 묶음 카드의 덩이는 1개이고, 그 덩이의 줄은 3개(평균 대비, 고점 대비, 평균의 기울기 순), ItemLink는 (`SPY`, 3개월)이다. 채권 신호 묶음 카드의 덩이는 2개이고 줄은 저마다 1개, ItemLink는 차례대로 (`T10Y2Y`, 3개월), (`BAMLH0A0HYM2`, 3개월)이다.
-- Given 같은 값에 섹터 반도체(SMH)의 메인 장세를 낼 수 있는 값 / When 반도체의 장세 화면 상태를 만든다 / Then 주식 묶음 카드의 덩이는 1개, 줄 3개, ItemLink는 (`SMH`, 3개월)이다. 채권 신호 묶음 카드는 위와 같은 덩이 2개다.
-- Given 전체 시장의 장세 화면 / When 차트 카드의 범위를 1년으로, 다시 5년으로 바꾼다 / Then 묶음 카드마다의 덩이 수, 덩이마다의 줄 수와 ItemLink가 첫 경우와 같다(처음 범위는 3개월 그대로).
-- Given 같은 값 / When 전체 시장의 장세 화면, 주가 위치 화면, 금리 부담 화면 상태를 만든다 / Then 장세 화면의 다른 기간 카드(6개월, 1년)의 근거 숫자에는 ItemLink가 없다. 주가 위치 화면의 근거는 두 줄짜리 덩이 1개에 (`SPY`, 2년), 금리 부담 화면의 근거는 한 줄짜리 덩이 4개에 차례대로 (`DFII10`, 2년), (`DGS10`, 2년), (`DFF`, 2년), (`CPIAUCSL`, 2년)로 지금과 같다.
+| 시장 분위기 | 시장 데이터 | 시장 분위기 | 시장 데이터 |
+|---|---|---|---|
+| R-20 (조건) | R-02 | R-49 | R-21 |
+| R-22 (겹침) | R-03 | R-50, R-44 (거절 알림) | R-29 |
+| R-23 (묶음마다 저장) | R-34 | R-51 | R-27 |
+| R-30 | R-07 | R-53 | R-28 |
+| R-37 | R-09 | R-54 | R-22 |
+| R-38 | R-10 | R-55 | R-06, R-23 |
+| R-39 (숫자가 아닌 값) | R-11 | R-56 | R-24 |
+| R-41 | R-12 | R-57 | R-25 |
+| R-42 | R-17 | R-59 | R-30 |
+| R-43 | R-18 | R-60 | R-31 |
+| R-45, R-46 (원인 순서) | R-19 | R-61 | R-32 |
+| R-48 | R-20 | R-62 | R-26 |
+| R-103 | R-04 | R-108 | R-33 |
+| R-109 | R-13 | R-110 | R-14 |
+| R-113 | R-16 | R-114 (아직 보내지 않은 수) | R-36 |
+| R-115 | R-05 | R-139, R-140 (받아 둔 값) | R-35, R-34 |
+| R-143 | R-15 | | |
 
-R-125 (덩이 묶기)
-- Given 기본 규칙, 전체 시장의 메인 장세를 낼 수 있는 받아 둔 값 / When 전체 시장의 장세 화면 상태를 만든다 / Then 묶음마다 덩이들을 차례대로 펼친 줄(GroupUiState의 `indicators`)이 규칙의 항목 순서와 같고(주식: 평균 대비, 고점 대비, 평균의 기울기 / 채권 신호: 장단기 금리차, 하이일드 스프레드), 줄마다의 이름, 덧붙이는 글, 근거 숫자, 점수가 고치기 전과 같다.
-- Given 주식 묶음의 항목이 차례대로 평균 대비(그 대상의 종가), 장단기 금리차(시리즈 `T10Y2Y`), 고점 대비(그 대상의 종가)인 시험용 규칙 / When 전체 시장의 장세 화면 상태를 만든다 / Then 그 묶음의 덩이는 3개다: [평균 대비] (`SPY`, 3개월), [장단기 금리차] (`T10Y2Y`, 3개월), [고점 대비] (`SPY`, 3개월). 같은 ItemLink라도 사이에 다른 줄이 끼면 다른 덩이다.
-- Given 한 묶음에 같은 시리즈 `T10Y2Y`를 받는 항목 둘이 이어지고 그 뒤에 `BAMLH0A0HYM2`를 받는 항목이 있는 시험용 규칙 / When 전체 시장의 장세 화면 상태를 만든다 / Then 그 묶음의 덩이는 2개다: [`T10Y2Y`의 두 항목] (`T10Y2Y`, 3개월), [`BAMLH0A0HYM2`의 항목] (`BAMLH0A0HYM2`, 3개월).
-- 시험용 규칙의 항목을 어떻게 만들지(항목 ID, 이름)는 테스트 쪽에서 정한다.
+- 시험용 규칙: 지금 시장 분위기의 시험용 규칙(MoodTestData.RULES. 섹터를 QQQ, SMH, XLK로 줄임)과 같은 대상을 가진 시장 데이터의 시험용 규칙(DefaultMarketDataRules에서 섹터를 같은 셋으로 줄인 것)을 두고, 받기 테스트는 그것을 쓴다. 시장 분위기의 시험용 규칙의 대상은 그것과 같은 것을 가리킨다.
+- 가짜와 테스트 데이터: FakeMarketDataRepository, FakeClock, SchedulerClock, DEFAULT_PACING과 시장 데이터의 규칙 가짜는 시장 데이터의 테스트 패키지에 둔다. 시장 데이터의 테스트는 시장 분위기의 운영 코드를 가져오지 않는다(테스트에서도 의존 방향을 지킨다). 값을 만드는 테스트 데이터(데이터 A, B 등)를 어떻게 나눌지는 CLI가 정하고 DECISION으로 적는다.
+- 나눠 옮기는 파일
+  - MarketMoodExposedUseCaseTest: R-59, R-60, R-61의 테스트(청, 조건, 받는 중이 풀림)는 시장 데이터로 옮기고 R-30, R-31, R-32로 바꾼다. R-58, R-81, R-23(계산 디스패처)의 테스트는 시장 분위기에 남긴다.
+  - MoodRulesTest: "R-30 전체 시장과 섹터 열셋…"(→ R-07), "R-30 기본 규칙의 장 마감 여유 시간은 30분이다"(→ R-13), "R-41 …" 셋(→ R-12)은 시장 데이터의 규칙 테스트로 옮겨 DefaultMarketDataRules와 MarketDataRules로 확인한다. 기대 값은 그대로다(시리즈마다 받는 기간 스무 개와 그 차례, FRED 6년, 대상의 받는 기간이 1이면 종가 열넷이 모두 1). R-100, R-102, R-71의 테스트는 시장 분위기에 남기고 기대 값을 바꾸지 않는다(채권 신호와 매매 판단의 시리즈가 DefaultMarketDataRules의 것과 같다).
+  - ObserveMarketDataSnapshotUseCaseTest: 대상마다·전체 시장의 기준 날짜를 보는 부분과 R-140(다른 값이면 새로 내고 같은 값이면 내지 않음)은 ObserveStoredMarketSnapshotUseCase의 테스트로도 옮긴다(아래 R-10, R-34, R-35). 시장 분위기의 테스트는 그대로 남겨 MarketDataSnapshot이 바뀌지 않았는지 본다.
+  - RefreshMarketDataUseCaseTest의 "R-23 받아 둔 값이 바뀌면 판정을 다시 계산해 내보낸다"는 ObserveMoodUseCase의 테스트라 시장 분위기에 남긴다(받아 둔 값을 ObserveStoredMarketSnapshotUseCase로 넘기는 모양만 맞춤).
 
-R-130 (ItemLink의 시리즈 ID와 처음 범위)
-- Given 전체 시장과 반도체의 장세 화면 / When 화면 상태를 만들고, 차트 카드의 범위를 5년으로 바꾼 뒤 다시 만든다 / Then 주식 덩이의 ItemLink는 그 대상의 ETF(`SPY`, `SMH`)와 3개월이고, 범위를 바꿔도 같다.
+옮긴 테스트로 확인하는 것 (테스트의 경우와 기대 값은 그대로)
+- R-01: 청으로 받기가 시작되고 끝난 뒤 돌아옴(MarketMoodExposedUseCaseTest, MarketDataRefresherTest), 키가 모두 쓸 수 있음으로 바뀌면 받음(MarketDataRefresherTest)
+- R-02: "받아야 할 때"의 조건 넷과 시계가 뒤로 간 때(MarketDataRefresherTest, MarketDataRefresherBatchTest, FetchFreshnessTest)
+- R-03, R-06: 겹쳐 시작하지 않음(기다리는 동안 포함), 화면을 벗어나거나 청한 쪽이 그만둬도 끝까지 받음(MarketDataRefresherTest, MarketDataRefresherBatchTest)
+- R-04: 받을 ETF만 묶음, SPY가 첫 묶음, 7종목씩, 묶음 사이 65초, 첫 묶음도 앞선 요청으로부터 65초, 받을 ETF가 없으면 요청도 기다림도 없음, 모두 받아야 끝남, 보낸 때를 적고 읽음(RefreshMarketDataUseCaseTest, MarketDataRefresherBatchTest, MarketDataRepositoryImplTest)
+- R-05: 다음 날마다의 장 마감(MarketCloseTimesTest), WHEN_STALE일 때만 받고 겹쳐 시작하지 않음(MarketDataRefresherTest)
+- R-09, R-12, R-13, R-14, R-15, R-16: 장이 끝나지 않은 날 거르기, 시작 날짜, 최신 판정, 받는 것, 받은 기간, 받을 차례인 ETF(RefreshMarketDataUseCaseTest, FetchFreshnessTest, MarketCloseTimesTest, MarketDataRefresherProgressTest, MarketDataRepositoryImplTest)
+- R-11, R-17의 읽을 수 없는 응답: MarketResponseMapperTest
+- R-17의 10초 제한과 저장하지 못함, R-18, R-19: RefreshMarketDataUseCaseTest
+- R-20, R-22, R-23, R-24, R-26: MarketDataRepositoryImplTest, MarketDataRepositoryImplFetchTest, RefreshMarketDataUseCaseTest, MarketDataRefresherTest
+- R-25: MarketDataRefresherTest
+- R-27, R-29: core의 ApiKeyInterceptorTest(옮기지 않음)
+- R-28: MarketDataRefresherTest
+- R-30, R-31, R-32, R-33, R-36(받는 중, ETF마다, 기다림과 아직 보내지 않은 수, 가장 최근 실패): MarketMoodExposedUseCaseTest에서 옮긴 것, MarketDataRefresherTest, MarketDataRefresherProgressTest, RefreshMarketDataUseCaseTest
+- R-35의 출처마다 키: ObserveSourceKeysUseCaseTest
+- R-31의 기다리지 않는 청: 지금 `onScreenShown()`을 부르는 테스트는 `start(RefreshCondition.WHEN_STALE)`을 부르게 바꾸고 기대 값은 그대로다.
 
-R-138 (ItemLink, 한 덩이는 ItemLink 하나)
-- Given 전체 시장의 장세 화면 / When 화면 상태를 만든다 / Then 덩이마다 ItemLink가 하나이고, 덩이 안의 줄(IndicatorUiState)에는 ItemLink가 없다. 주식 덩이가 넘기는 ItemLink는 고치기 전 주식 줄 셋이 저마다 넘기던 것(`SPY`, 3개월)과 같다.
+뜻이 바뀌는 테스트
+- R-17 (Specify Q-03): RefreshMarketDataUseCaseTest의 "R-42 모두 성공했는데 SPY 종가가 모자라 판정을 낼 수 없으면 OTHER이고 받은 때와 함께 저장한다"를 바꾼다. Given 출처가 SPY 종가를 최근 69 거래일만 주고 나머지는 데이터 A / When 받기 / Then 결과는 Success이고, 받은 값이 모두 저장되며 받은 때는 모두 받기를 시작한 때다. 이름도 결과에 맞게 고친다.
+- R-17 (Specify Q-03): 같은 파일의 "R-42 R-109 출처가 DFII10 없이 돌려주면 OTHER이고…"를 바꾼다. Given 출처가 FRED를 `DFII10` 없이 성공으로 돌려줌 / When 받기 / Then 결과는 Success이고, 받은 값과 받은 때는 저장되며 `DFII10`의 받은 때는 그대로(없음)다. 지금 OTHER였던 까닭은 판정을 낼 수 없어서였다.
+- R-02 (Specify Q-04): MarketDataRefresherTest의 "R-20 판정을 낼 수 없으면 1시간 전에 받았어도 받는다", "R-20 P-45 SPY를 빼 판정이 없으면 나머지가 최신이어도 받는다", "R-60 WHEN_STALE 판정을 낼 수 없으면 1시간 전에 성공했어도 받는다", "R-20 받아 둔 값에 매매 판단의 시리즈가 없으면 1시간 전에 받았어도 받는다"는 판정 조건을 뺀 뒤에도 다른 조건(SPY의 받아 둔 종가가 없어 최신이 아님, FRED 시리즈의 받은 때가 없음)으로 받으므로 기대 값은 그대로다. 이름의 까닭만 그 조건으로 고친다. 판정 조건 하나로만 받던 테스트가 더 있으면 기대 값을 "받지 않는다"로 바꾸고 DECISION에 그 테스트를 적는다.
+- 위 다섯 말고 기대 값을 바꿔야 통과하는 테스트가 나오면 바꾸지 말고 SPEC-ISSUE로 적는다.
+
+새 테스트
+- R-02 (Specify Q-04): Given 키 둘 다 쓸 수 있음, 대상 넷(시험용 규칙)의 받아 둔 종가가 있고 모두 가장 최근 장 마감 뒤에 받았으며 받은 기간이 규칙과 같음, SPY의 받아 둔 종가는 최근 69 거래일뿐(판정을 낼 수 없음), FRED 여섯은 1시간 전에 받았고 받은 기간이 규칙과 같음 / When WHEN_STALE로 청 / Then SKIPPED이고 출처에 요청하지 않는다. 같은 Given / When `start(WHEN_STALE)` / Then 받기가 시작되지 않는다(받는 중이 되지 않음).
+- R-02 경계: 위 Given에서 FRED를 6시간 1분 전에 받음 / When WHEN_STALE로 청 / Then REFRESHED.
+- R-10, R-35 (ObserveStoredMarketSnapshotUseCase): Given 데이터 B를 받아 둠 / When 첫 값 / Then `values`는 받아 둔 값 그대로, `targetAsOfDates`는 대상마다 그 종가의 마지막 날, `broadMarketAsOfDate`는 SPY의 마지막 날, `rules`는 규칙 저장소가 내준 것. Given SPY가 없음 / Then `broadMarketAsOfDate`는 null, SPY의 대상은 `targetAsOfDates`에 없고 나머지 대상은 있다. Given 받아 둔 값이 없음 / Then `values`와 `targetAsOfDates`가 비고 `broadMarketAsOfDate`는 null. Given 받기 관리자나 화면 없이 가짜 저장소만 / Then 받아 둔 값으로 낸다. (지금 ObserveMarketDataSnapshotUseCaseTest의 같은 경우의 기대 날짜와 같다)
+- R-34: Given 데이터 A를 받아 둔 채 모으는 중 / When 다른 값을 저장 / Then 새 값을 한 번 낸다. When 같은 값을 다시 저장 / Then 내지 않는다.
+- R-36 (Specify Q-06): Given 새로 만든 받기 관리자 / Then 첫 받기 상태의 `hasFinishedRefresh`는 거짓. When 성공으로 끝나는 받기 / Then 끝난 뒤 참. Given 새 받기 관리자 / When 연결 안 됨으로 끝나는 받기 / Then 끝난 뒤 참이고 `lastFailure`는 NO_CONNECTION. Given 한 번 끝난 뒤 / When 다음 받기를 시작해 받는 중 / Then 받는 중인 동안에도 참이고, 전체 시장의 값을 받음·받을 차례인 ETF·아직 보내지 않은 수는 지금처럼 비워진다. Given 청이 SKIPPED로 끝남(받기를 시작하지 않음) / Then 거짓 그대로.
+- R-36의 쓰는 쪽 (MoodStatus, 시장 분위기 Specify Q-73): Given 키 모두 AVAILABLE, 한 벌이 Ready(판정 없음), 받는 중 아님, 가장 최근 실패 없음, `hasFinishedRefresh` 참 / When MoodStatus.of / Then FAILED. 같은 Given에서 `hasFinishedRefresh` 거짓 / Then LOADING. 받는 중이면 `hasFinishedRefresh`와 상관없이 LOADING. 가장 최근 실패가 있고 받는 중 아님 / Then FAILED(지금과 같음).
+- R-36의 쓰는 쪽 (MarketMoodViewModel): Given 키 둘 다 쓸 수 있음, 받아 둔 값 없음, 출처가 SPY 종가를 최근 69 거래일만 주고 나머지는 데이터 A / When 화면이 보이게 되어 받기가 끝남 / Then 본문은 받지 못함이고 그 글은 그 밖의 글("잠시 뒤 다시 해 주세요.")이다. 받기 전(화면이 보이기 전) 받아 둔 값이 없을 때의 본문은 지금처럼 받는 중이다.
+- R-31 (새로 고침): Given 판정이 보이는 첫 화면, 키 둘 다 쓸 수 있음 / When 새로 고침 / Then 받기가 시작된다(받는 중). Given 키 하나가 MISSING / When 새로 고침 / Then 받기가 시작되지 않는다.
 
 **확인 기준**
-- 테스트 통과, 컴파일 오류 없음
+- 테스트 통과(경계 검사 `architecture/LayerBoundaryTest` 포함), 컴파일 오류 없음
+- `feature/marketdata`의 운영 코드에 `com.hak.hakbanggul.feature.`로 시작하는 다른 기능의 가져오기가 없음
 
 ## 3. 수동 확인
 
-- R-94: Given 전체 시장의 장세 화면(3개월로 열림) / When 화면을 열어 근거까지 내려 보고, 차트 카드에서 1년을 골라 차트를 짚어 본다 / Then 근거의 묶음 카드를 시안 "전체 장세 화면 + 지나온 흐름 (3개월로 열림. 근거: 주식 세 줄은 한 덩이로 › 하나, 채권 신호는 줄마다 항목 상세)"과, 1년으로 보고 짚었을 때의 화면을 시안 "전체 장세 화면 · 지나온 흐름을 1년으로 보고 짚었을 때, 다른 기간 카드의 작은 차트 (주식 근거는 한 덩이)"와 나란히 놓고 볼 때 배치, 간격, 크기, 색이 같다(주식 세 줄은 구분선 없이 한 덩이에 › 하나, 채권 신호는 줄마다 ›). 섹터 반도체(SMH)의 장세 화면도 같은 두 장과 견주어 묶음 카드의 덩이 모양이 같고, 위쪽 줄과 묶음 카드의 글은 시안 "섹터의 장세 화면 · 반도체 SMH"와 같다.
-- R-125 (덩이 전체가 하나로 눌림, ›는 덩이의 오른쪽 가운데에 하나(점수들 오른쪽), 덩이 안 줄 사이 구분선 없음, 누르는 높이 44 이상, 채권 신호 줄은 지금처럼 줄마다 ›): Given 전체 시장의 장세 화면과 섹터 반도체(SMH)의 장세 화면 / When 주식 덩이의 첫째·둘째·셋째 줄, 줄 사이의 빈 곳, 덩이의 위아래 여백을 하나씩 눌러 본다 / Then 어디를 눌러도 같은 항목 상세 하나가 열린다. ›는 덩이의 오른쪽 세로 가운데(점수들 오른쪽)에 하나이고, 덩이 안의 줄 사이에 구분선이 없다. 채권 신호 두 줄은 지금처럼 줄마다 ›가 있고, 누르면 그 항목(장단기 금리차, 하이일드 스프레드)이 열린다. 누르는 자리가 손가락으로 누르기에 좁지 않다.
-- R-130 (눌러 항목 상세가 열리고 돌아옴): Given 전체 시장의 장세 화면에서 차트 카드의 범위를 1년으로 고름 / When 주식 덩이를 누르고, 항목 상세에서 뒤로 간다 / Then SPY의 항목 상세가 3개월 범위로 열리고, 뒤로 가면 장세 화면으로 돌아와 차트 카드의 범위가 1년 그대로다. 섹터 반도체의 장세 화면에서 주식 덩이를 누르면 SMH의 항목 상세가 3개월로 열리고, 뒤로 가면 그 장세 화면으로 돌아온다.
-- R-131 (짚고 있던 말풍선을 없앰): Given 장 마감 뒤 첫 받기(첫 화면에 기다림 띠가 보이는 동안) 중에 전체 시장의 장세 화면을 열고 차트 카드의 범위를 1년으로 고름 / When 큰 차트를 짚고 있는 동안 다음 묶음이 저장되어 값이 바뀐다 / Then 말풍선이 사라지고 고른 범위는 1년 그대로다. 장 마감 뒤 첫 받기 때만 볼 수 있다. 수동 확인을 하는 동안 그때를 만나지 못하면 확인하지 않은 채로 두고 Hak이 채팅에 알린다.
+- R-05 (작업을 새 이름으로 넣고 잇기): Given 이 버전을 덮어 깔고 앱을 한 번 연 날 / When 그날 미국 장 마감(한국 시간 다음 날 아침 5~6시)이 지나도록 앱을 열지 않았다가 다음 날 아침 앱을 연다 / Then 기다림 띠와 섹터 줄의 "받는 중" 없이 새 기준 날짜의 판정이 바로 보인다(날짜가 바뀌어야 볼 수 있다)
+- R-20 (앱을 이 버전으로 바꾼 뒤에도 남아 있음): Given 그날 이미 값을 다 받은 앱 / When 이 버전을 덮어 깔고 연다 / Then 판정이 받아 둔 값으로 바로 보이고, 기다림 띠와 섹터 줄의 "받는 중"이 나오지 않으며, 새로 고침을 눌러도 몇 초 안에 끝난다
+- R-21: Given 판정이 보이는 앱 / When 설정에서 FRED 키를 지웠다가 다시 저장하고 첫 화면으로 돌아온다 / Then 키를 지운 동안은 키 안내 카드이고, 다시 저장하면 받아 둔 값으로 판정이 바로 보인다
+- R-30 (화면과 위젯에서 받는 것이 전과 같음): Given 판정이 보이는 앱과 홈 화면의 위젯 / When 비행기 모드에서 첫 화면의 새로 고침을 누르고, 비행기 모드를 끈 뒤 다시 누르고, 위젯의 새로 고침을 누른다 / Then 비행기 모드에서는 안내 띠 "새 값을 받지 못했습니다"가 보이고, 끈 뒤 새로 고침하면 띠가 사라지며, 위젯의 새로 고침도 진행 표시 뒤 끝난다

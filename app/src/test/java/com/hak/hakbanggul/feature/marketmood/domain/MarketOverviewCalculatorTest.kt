@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withWindow
@@ -17,7 +18,7 @@ class MarketOverviewCalculatorTest {
     private val rules = MoodTestData.RULES
     private val day = date("2026-11-23")
 
-    private fun assess(builder: MoodTestData.Builder, rules: MoodRules = this.rules): MarketOverview =
+    private fun assess(builder: MarketDataTestData.Builder, rules: MoodRules = this.rules): MarketOverview =
         requireNotNull(calculator.assess(rules, builder.build())) { "한 벌을 낼 수 있어야 한다" }
 
     private fun MarketOverview.all() = listOf(broadMarket) + sectors

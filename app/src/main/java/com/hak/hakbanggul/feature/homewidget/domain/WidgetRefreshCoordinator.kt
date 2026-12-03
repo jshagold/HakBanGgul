@@ -1,9 +1,9 @@
 package com.hak.hakbanggul.feature.homewidget.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveRefreshStateUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshCondition
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshRequestResult
-import com.hak.hakbanggul.feature.marketmood.domain.RequestRefreshUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshCondition
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshRequestResult
+import com.hak.hakbanggul.feature.marketdata.domain.RequestRefreshUseCase
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope

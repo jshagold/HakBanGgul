@@ -1,45 +1,17 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DataSource.FRED
-import com.hak.hakbanggul.core.model.DataSource.TWELVE_DATA
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
+import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit.MONTHS
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit.YEARS
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+// 대상과 받는 기간, 여유 시간의 테스트는 시장 데이터의 MarketDataRulesTest로 옮겼다.
 class MoodRulesTest {
 
     private val rules = DefaultMoodRules.rules
-
-    private fun close(ticker: String) = IndicatorSeries(TWELVE_DATA, ticker, SeriesKind.DAILY_CLOSE)
-
-    // R-30
-
-    @Test
-    fun `R-30 전체 시장과 섹터 열셋이 그 순서로 있고 모두 TWELVE_DATA, DAILY_CLOSE`() {
-        assertEquals(MarketTarget("broad_market", close("SPY")), rules.broadMarket)
-        assertEquals(
-            listOf(
-                "nasdaq_100" to "QQQ",
-                "semiconductors" to "SMH",
-                "technology" to "XLK",
-                "financials" to "XLF",
-                "energy" to "XLE",
-                "health_care" to "XLV",
-                "consumer_discretionary" to "XLY",
-                "consumer_staples" to "XLP",
-                "industrials" to "XLI",
-                "materials" to "XLB",
-                "utilities" to "XLU",
-                "real_estate" to "XLRE",
-                "communication_services" to "XLC",
-            ).map { (id, ticker) -> MarketTarget(id, close(ticker)) },
-            rules.sectors,
-        )
-        assertEquals(listOf(rules.broadMarket) + rules.sectors, rules.targets())
-        assertEquals(rules.sectors[1], rules.target("semiconductors"))
-        assertEquals(null, rules.target("unknown"))
-    }
 
     // R-100
 
@@ -121,9 +93,7 @@ class MoodRulesTest {
         assertEquals(5, v.buffer)
         assertEquals(63, v.threeMonthDays)
         assertEquals(PeriodLength(3, MONTHS), v.threeMonthLength)
-        assertEquals(14, v.priceFetchYears)
         assertEquals(IndicatorSeries(FRED, "DFII10", SeriesKind.DAILY_VALUE), v.realYieldSeries)
-        assertEquals(11, v.realYieldFetchYears)
         assertEquals(IndicatorSeries(FRED, "DGS10", SeriesKind.DAILY_VALUE), v.treasury10ySeries)
         assertEquals(IndicatorSeries(FRED, "DFF", SeriesKind.DAILY_VALUE), v.policyRateSeries)
         assertEquals(IndicatorSeries(FRED, "CPIAUCSL", SeriesKind.MONTHLY_VALUE), v.consumerPriceSeries)
@@ -131,40 +101,4 @@ class MoodRulesTest {
         assertEquals(0.02, v.inflationTarget, 0.0)
     }
 
-    // R-41 시리즈마다의 받는 기간
-
-    @Test
-    fun `R-30 기본 규칙의 장 마감 여유 시간은 30분이다`() {
-        assertEquals(30, rules.closeGraceMinutes)
-    }
-
-    @Test
-    fun `R-41 기본 규칙의 시리즈마다 받는 기간은 스무 개이고 이 순서다`() {
-        val result = rules.fetchYearsBySeries().entries.map { it.key.seriesId to it.value }
-        val closes = listOf("SPY", "QQQ", "SMH", "XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC")
-        assertEquals(
-            closes.map { it to 14 } + listOf(
-                "T10Y2Y" to 6,
-                "BAMLH0A0HYM2" to 6,
-                "DFII10" to 11,
-                "DGS10" to 6,
-                "DFF" to 6,
-                "CPIAUCSL" to 6,
-            ),
-            result,
-        )
-    }
-
-    @Test
-    fun `R-41 기본 규칙의 받는 기간은 6년이다`() {
-        assertEquals(6, rules.fetchYears)
-    }
-
-    @Test
-    fun `R-41 대상의 받는 기간이 1이면 종가 열넷은 모두 1이다`() {
-        val changed = rules.copy(valuation = rules.valuation.copy(priceFetchYears = 1))
-        val result = changed.fetchYearsBySeries().entries.associate { it.key.seriesId to it.value }
-        assertEquals(20, result.size)
-        changed.targets().forEach { assertEquals(it.id, 1, result[it.closeSeries.seriesId]) }
-    }
 }

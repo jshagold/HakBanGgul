@@ -1,13 +1,13 @@
 package com.hak.hakbanggul.feature.homewidget.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshStamp
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshStamp
 import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.AVAILABLE
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshTrigger.FIRST_PLACED
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshTrigger.MANUAL
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshTrigger.PERIODIC
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import kotlinx.coroutines.CoroutineScope

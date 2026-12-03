@@ -13,26 +13,28 @@ import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.ENABLED
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton.IN_PROGRESS
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.ASSESSMENT_A
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.ASSESSMENT_NEUTRAL
-import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.TWO_PER_BATCH
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshState
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.BUFFER_RULES
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.MIDDLE_50
+import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.TWO_PER_BATCH
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.bufferData
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshCondition
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
+import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
+import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
-import kotlinx.coroutines.flow.first
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
-import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshCondition
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,7 +48,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveWidgetStateUseCaseTest {
@@ -444,7 +445,7 @@ class ObserveWidgetStateUseCaseTest {
         // 같은 판정의 점수로 정한 단계는 MIDDLE이다.
         val mood = ObserveMoodUseCase(
             f.rulesRepository,
-            f.repository,
+            f.repository.observeStoredSnapshot(f.marketDataRules),
             MoodCalculator(RegimeCalculator(), ValuationCalculator()),
             UnconfinedTestDispatcher(testScheduler),
         )().first()!!
@@ -486,7 +487,7 @@ class ObserveWidgetStateUseCaseTest {
     // 위젯을 거치지 않고 ObserveMoodUseCase로 직접 받은 지금의 판정
     private suspend fun TestScope.directMood(f: WidgetTestFixture) = ObserveMoodUseCase(
         f.rulesRepository,
-        f.repository,
+        f.repository.observeStoredSnapshot(f.marketDataRules),
         MoodCalculator(RegimeCalculator(), ValuationCalculator()),
         UnconfinedTestDispatcher(testScheduler),
     )().first()

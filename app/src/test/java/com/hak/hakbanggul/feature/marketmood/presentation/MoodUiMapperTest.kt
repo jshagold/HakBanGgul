@@ -3,6 +3,7 @@ package com.hak.hakbanggul.feature.marketmood.presentation
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
@@ -40,20 +41,20 @@ class MoodUiMapperTest {
     )
     private val rules = MoodTestData.RULES
 
-    private fun overview(builder: MoodTestData.Builder, rules: MoodRules = this.rules): MarketOverview =
+    private fun overview(builder: MarketDataTestData.Builder, rules: MoodRules = this.rules): MarketOverview =
         requireNotNull(calculator.assess(rules, builder.build())) { "한 벌을 낼 수 있어야 한다" }
 
     // pending: 받을 차례인 ETF
-    private fun main(builder: MoodTestData.Builder, rules: MoodRules = this.rules, pending: Set<String> = emptySet()) =
+    private fun main(builder: MarketDataTestData.Builder, rules: MoodRules = this.rules, pending: Set<String> = emptySet()) =
         mapper.mainScreen(overview(builder, rules), pending)
 
-    private fun regime(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
+    private fun regime(builder: MarketDataTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
         requireNotNull(mapper.regimeDetail(overview(builder, rules), id, range))
 
-    private fun price(builder: MoodTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
+    private fun price(builder: MarketDataTestData.Builder, id: String = "broad_market", rules: MoodRules = this.rules, range: ChartRange? = null) =
         requireNotNull(mapper.pricePositionDetail(overview(builder, rules), id, range))
 
-    private fun rate(builder: MoodTestData.Builder, rules: MoodRules = this.rules, range: ChartRange? = null) =
+    private fun rate(builder: MarketDataTestData.Builder, rules: MoodRules = this.rules, range: ChartRange? = null) =
         requireNotNull(mapper.rateBurdenDetail(overview(builder, rules), range))
 
     // 근거 덩이의 줄을 위에서부터 이어 붙인 것
@@ -449,7 +450,7 @@ class MoodUiMapperTest {
 
     // R-69 금리 부담의 근거
 
-    private fun rateData(): MoodTestData.Builder = dataA()
+    private fun rateData(): MarketDataTestData.Builder = dataA()
         .set(MoodTestData.REAL_YIELD, "2026-11-23", 2.79)
         .set(MoodTestData.REAL_YIELD, "2025-11-21", 1.82)
         .set(MoodTestData.TREASURY_10Y, "2026-11-23", 4.92)

@@ -11,13 +11,18 @@ import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.itemchart.domain.ItemTestData
 import com.hak.hakbanggul.feature.itemchart.domain.ItemTrailCalculator
 import com.hak.hakbanggul.feature.itemchart.domain.ObserveItemTrailUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
-import com.hak.hakbanggul.feature.marketmood.domain.FakeClock
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.DEFAULT_PACING
+import com.hak.hakbanggul.feature.marketdata.domain.FakeClock
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRulesRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FetchFreshness
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshMarketDataUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
-import com.hak.hakbanggul.feature.marketmood.domain.FetchFreshness
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
@@ -25,11 +30,10 @@ import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketDataSnapshotUse
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodStatusUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshMarketDataUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.presentation.HeldDispatcher
+import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +51,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 // R-14, R-15, R-19, R-29~R-32, R-34, R-38 ItemDetailViewModel.
 // 시장 분위기의 가짜 저장소와 실제 ObserveMarketDataSnapshotUseCase, ObserveMoodStatusUseCase, 작은 평균 규칙, 데이터 A, 키 둘 AVAILABLE
@@ -76,28 +79,28 @@ class ItemDetailViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val unconfined = UnconfinedTestDispatcher(testScheduler)
         val calculator = MoodCalculator(RegimeCalculator(), ValuationCalculator())
+        val marketDataRules = FakeMarketDataRulesRepository()
         val overview = ObserveMarketOverviewUseCase(
             rulesRepository,
-            repository,
+            repository.observeStoredSnapshot(marketDataRules),
             MarketOverviewCalculator(calculator, RegimeCalculator(), ValuationCalculator()),
             overviewDispatcher,
             CoroutineScope(backgroundScope.coroutineContext + unconfined),
         )
-        val sourceKeys = ObserveSourceKeysUseCase(rulesRepository, keys)
+        val sourceKeys = ObserveSourceKeysUseCase(marketDataRules, keys)
         val clock = FakeClock(Instant.parse("2026-11-24T01:00:00Z"))
         refresher = MarketDataRefresher(
-            RefreshMarketDataUseCase(repository, rulesRepository, calculator, FetchFreshness(), DEFAULT_PACING, clock),
-            ObserveMoodUseCase(rulesRepository, repository, calculator, unconfined),
+            RefreshMarketDataUseCase(repository, marketDataRules, FetchFreshness(), DEFAULT_PACING, clock),
             sourceKeys,
             repository,
-            rulesRepository,
+            marketDataRules,
             FetchFreshness(),
             clock,
             CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         )
-        moodStatus = ObserveMoodStatusUseCase(overview, sourceKeys, refresher)
+        moodStatus = ObserveMoodStatusUseCase(overview, sourceKeys, ObserveRefreshStateUseCase(refresher))
         itemTrail = ObserveItemTrailUseCase(
-            ObserveMarketDataSnapshotUseCase(rulesRepository, repository, unconfined),
+            ObserveMarketDataSnapshotUseCase(rulesRepository, repository.observeStoredSnapshot(marketDataRules), unconfined),
             ItemTrailCalculator(),
             trailDispatcher,
         )

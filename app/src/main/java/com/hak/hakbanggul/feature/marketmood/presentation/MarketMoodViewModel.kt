@@ -8,13 +8,15 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability
 import com.hak.hakbanggul.core.ui.KeyBadgeKind
 import com.hak.hakbanggul.core.ui.SourceLabels
 import com.hak.hakbanggul.core.ui.UiText
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshCondition
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshFailure
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
+import com.hak.hakbanggul.feature.marketdata.domain.RequestRefreshUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewState
 import com.hak.hakbanggul.feature.marketmood.domain.MoodStatus
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshFailure
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +28,8 @@ import javax.inject.Inject
 class MarketMoodViewModel @Inject constructor(
     observeOverview: ObserveMarketOverviewUseCase,
     observeSourceKeys: ObserveSourceKeysUseCase,
-    private val refresher: MarketDataRefresher,
+    observeRefreshState: ObserveRefreshStateUseCase,
+    private val requestRefresh: RequestRefreshUseCase,
     private val mapper: MoodUiMapper,
 ) : ViewModel() {
 
@@ -36,16 +39,17 @@ class MarketMoodViewModel @Inject constructor(
         combine(
             observeOverview(),
             observeSourceKeys(),
-            refresher.state,
+            observeRefreshState(),
             ::buildState,
         )
             .stateIn(viewModelScope, SharingStarted.Eagerly, INITIAL_STATE)
 
-    fun onRefreshClick() = refresher.refresh()
+    // 새로 고침과 다시 시도는 키가 모두 쓸 수 있을 때만 받는다. 키를 쓸 수 없으면 본문이 키 안내라 보이는 것은 같다.
+    fun onRefreshClick() = requestRefresh.start(RefreshCondition.WHEN_KEYS_AVAILABLE)
 
-    fun onRetryClick() = refresher.refresh()
+    fun onRetryClick() = requestRefresh.start(RefreshCondition.WHEN_KEYS_AVAILABLE)
 
-    fun onScreenShown() = refresher.onScreenShown()
+    fun onScreenShown() = requestRefresh.start(RefreshCondition.WHEN_STALE)
 
     private fun buildState(
         value: MarketOverviewState,
@@ -59,7 +63,8 @@ class MarketMoodViewModel @Inject constructor(
             MoodStatus.CALCULATING -> MoodBody.Calculating
             MoodStatus.ASSESSMENT -> MoodBody.Assessment(mapper.mainScreen(requireNotNull(overview), refresh.pendingSeriesIds))
             MoodStatus.LOADING -> MoodBody.Loading
-            MoodStatus.FAILED -> MoodBody.Failed(failedMessage(requireNotNull(lastFailure)))
+            // 가장 최근 실패가 없으면(받기는 성공했는데 판정을 낼 수 없음) 그 밖의 글이다.
+            MoodStatus.FAILED -> MoodBody.Failed(failedMessage(lastFailure ?: RefreshFailure.OTHER))
         }
         // 계산 중이어도 받는 중이 아니면 누를 수 있다.
         val refreshButton = when {

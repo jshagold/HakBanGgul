@@ -2,23 +2,27 @@ package com.hak.hakbanggul.feature.marketmood.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import com.hak.hakbanggul.R
+import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.model.DataSource.FRED
 import com.hak.hakbanggul.core.model.DataSource.TWELVE_DATA
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.AVAILABLE
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.INVALID
 import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
 import com.hak.hakbanggul.core.network.FakeApiKeyProvider
-import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.core.ui.chart.ChartCardUiState
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
-import kotlinx.coroutines.CompletableDeferred
-import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
-import com.hak.hakbanggul.feature.marketmood.domain.FakeClock
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
-import com.hak.hakbanggul.feature.marketmood.domain.FetchFreshness
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.DEFAULT_PACING
+import com.hak.hakbanggul.feature.marketdata.domain.FakeClock
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRulesRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FetchFreshness
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshMarketDataUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
@@ -27,10 +31,10 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshMarketDataUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
+import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +57,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 // 데이터 A, 키 둘 AVAILABLE, 시험용 규칙
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,6 +64,7 @@ class DetailViewModelsTest {
 
     private val repository = FakeMarketDataRepository().apply { setStored(dataA(), null) }
     private val rulesRepository = FakeMoodRulesRepository()
+    private val marketDataRules = FakeMarketDataRulesRepository()
     private val keys = FakeApiKeyProvider()
     private val mapper = MoodUiMapper(TrailChartMapper())
 
@@ -72,38 +76,38 @@ class DetailViewModelsTest {
     private lateinit var overview: ObserveMarketOverviewUseCase
     private lateinit var sourceKeys: ObserveSourceKeysUseCase
     private lateinit var refresher: MarketDataRefresher
+    private lateinit var refreshState: ObserveRefreshStateUseCase
 
     private fun TestScope.setUp(dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val calculator = MoodCalculator(RegimeCalculator(), ValuationCalculator())
         overview = ObserveMarketOverviewUseCase(
             rulesRepository,
-            repository,
+            repository.observeStoredSnapshot(marketDataRules),
             MarketOverviewCalculator(calculator, RegimeCalculator(), ValuationCalculator()),
             dispatcher,
             CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         )
-        sourceKeys = ObserveSourceKeysUseCase(rulesRepository, keys)
+        sourceKeys = ObserveSourceKeysUseCase(marketDataRules, keys)
         val clock = FakeClock(Instant.parse("2026-11-24T01:00:00Z"))
-        val observeMood = ObserveMoodUseCase(rulesRepository, repository, calculator, UnconfinedTestDispatcher(testScheduler))
         refresher = MarketDataRefresher(
-            RefreshMarketDataUseCase(repository, rulesRepository, calculator, FetchFreshness(), DEFAULT_PACING, clock),
-            observeMood,
+            RefreshMarketDataUseCase(repository, marketDataRules, FetchFreshness(), DEFAULT_PACING, clock),
             sourceKeys,
             repository,
-            rulesRepository,
+            marketDataRules,
             FetchFreshness(),
             clock,
             CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler)),
         )
+        refreshState = ObserveRefreshStateUseCase(refresher)
     }
 
     private fun handle(targetId: String) = SavedStateHandle(mapOf(TARGET_ID_ARG to targetId))
 
-    private fun TestScope.regimeVm(id: String = "broad_market") = RegimeViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
-    private fun TestScope.priceVm(id: String = "broad_market") = PricePositionViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
-    private fun TestScope.rateVm() = RateBurdenViewModel(overview, sourceKeys, refresher, mapper).also { runCurrent() }
-    private fun TestScope.sectorVm(id: String = "semiconductors") = SectorViewModel(handle(id), overview, sourceKeys, refresher, mapper).also { runCurrent() }
+    private fun TestScope.regimeVm(id: String = "broad_market") = RegimeViewModel(handle(id), overview, sourceKeys, refreshState, mapper).also { runCurrent() }
+    private fun TestScope.priceVm(id: String = "broad_market") = PricePositionViewModel(handle(id), overview, sourceKeys, refreshState, mapper).also { runCurrent() }
+    private fun TestScope.rateVm() = RateBurdenViewModel(overview, sourceKeys, refreshState, mapper).also { runCurrent() }
+    private fun TestScope.sectorVm(id: String = "semiconductors") = SectorViewModel(handle(id), overview, sourceKeys, refreshState, mapper).also { runCurrent() }
 
     private fun <T> StateFlow<DetailUiState<T>>.shown(): T = (value as DetailUiState.Shown<T>).content
 
@@ -236,11 +240,11 @@ class DetailViewModelsTest {
     private fun symbolText(symbol: String) = UiText(R.string.detail_target_symbol, listOf(symbol))
 
     private fun TestScope.calculatingVms(): List<StateFlow<out DetailUiState<*>>> = listOf(
-        RegimeViewModel(handle("broad_market"), overview, sourceKeys, refresher, mapper).uiState,
-        RegimeViewModel(handle("semiconductors"), overview, sourceKeys, refresher, mapper).uiState,
-        PricePositionViewModel(handle("broad_market"), overview, sourceKeys, refresher, mapper).uiState,
-        RateBurdenViewModel(overview, sourceKeys, refresher, mapper).uiState,
-        SectorViewModel(handle("semiconductors"), overview, sourceKeys, refresher, mapper).uiState,
+        RegimeViewModel(handle("broad_market"), overview, sourceKeys, refreshState, mapper).uiState,
+        RegimeViewModel(handle("semiconductors"), overview, sourceKeys, refreshState, mapper).uiState,
+        PricePositionViewModel(handle("broad_market"), overview, sourceKeys, refreshState, mapper).uiState,
+        RateBurdenViewModel(overview, sourceKeys, refreshState, mapper).uiState,
+        SectorViewModel(handle("semiconductors"), overview, sourceKeys, refreshState, mapper).uiState,
     )
 
     @Test
@@ -303,9 +307,9 @@ class DetailViewModelsTest {
     fun `R-111 계산 중이어도 규칙에 없는 대상이면 BackToMain`() = runTest {
         setUp(HeldDispatcher(StandardTestDispatcher(testScheduler)))
         listOf(
-            RegimeViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
-            PricePositionViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
-            SectorViewModel(handle("unknown"), overview, sourceKeys, refresher, mapper).uiState,
+            RegimeViewModel(handle("unknown"), overview, sourceKeys, refreshState, mapper).uiState,
+            PricePositionViewModel(handle("unknown"), overview, sourceKeys, refreshState, mapper).uiState,
+            SectorViewModel(handle("unknown"), overview, sourceKeys, refreshState, mapper).uiState,
         ).forEach { assertEquals(DetailUiState.BackToMain, it.value) }
     }
 
@@ -377,11 +381,11 @@ class DetailViewModelsTest {
     fun `R-137 같은 SavedStateHandle로 다시 만들면 메인 범위`() = runTest {
         setUp()
         val savedState = handle("broad_market")
-        val vm = RegimeViewModel(savedState, overview, sourceKeys, refresher, mapper).also { runCurrent() }
+        val vm = RegimeViewModel(savedState, overview, sourceKeys, refreshState, mapper).also { runCurrent() }
         vm.onRangeSelected(ChartRange.ONE_YEAR)
         runCurrent()
 
-        val again = RegimeViewModel(savedState, overview, sourceKeys, refresher, mapper).also { runCurrent() }
+        val again = RegimeViewModel(savedState, overview, sourceKeys, refreshState, mapper).also { runCurrent() }
         assertEquals(ChartRange.THREE_MONTHS, again.uiState.shown().chart.selectedRange)
     }
 

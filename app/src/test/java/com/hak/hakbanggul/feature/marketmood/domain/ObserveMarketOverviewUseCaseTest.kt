@@ -1,7 +1,10 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
+import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,7 +21,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveMarketOverviewUseCaseTest {
@@ -34,7 +36,7 @@ class ObserveMarketOverviewUseCaseTest {
     // 계산용 디스패처를 넘겨 만든다. 앱 범위는 이 테스트가 끝날 때 함께 끝나는 범위다.
     private fun TestScope.useCase(dispatcher: CoroutineDispatcher): ObserveMarketOverviewUseCase {
         val appScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        return ObserveMarketOverviewUseCase(rulesRepository, repository, calculator, dispatcher, appScope)
+        return ObserveMarketOverviewUseCase(rulesRepository, repository.observeStoredSnapshot(dispatcher = dispatcher), calculator, dispatcher, appScope)
     }
 
     private fun TestScope.collect(useCase: ObserveMarketOverviewUseCase): MutableList<MarketOverviewState> {

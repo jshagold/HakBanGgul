@@ -1,7 +1,7 @@
 package com.hak.hakbanggul.feature.itemchart.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorSeries
-import com.hak.hakbanggul.feature.marketmood.domain.MarketTarget
+import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
+import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
 import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
 
 // 용어: 항목의 종류

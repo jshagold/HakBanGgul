@@ -1,46 +1,49 @@
 package com.hak.hakbanggul.feature.homewidget.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshStamp
-import com.hak.hakbanggul.feature.marketmood.domain.DEFAULT_PACING
-import com.hak.hakbanggul.feature.marketmood.domain.FetchPacing
 import com.hak.hakbanggul.core.model.DataFetchError
 import com.hak.hakbanggul.core.model.DataSource
 import com.hak.hakbanggul.core.network.ApiKeyAvailability
 import com.hak.hakbanggul.core.network.ApiKeyProvider
 import com.hak.hakbanggul.core.network.FakeApiKeyProvider
-import com.hak.hakbanggul.feature.marketmood.domain.FakeClock
-import com.hak.hakbanggul.feature.marketmood.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.DEFAULT_PACING
+import com.hak.hakbanggul.feature.marketdata.domain.FakeClock
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRulesRepository
+import com.hak.hakbanggul.feature.marketdata.domain.FetchFreshness
+import com.hak.hakbanggul.feature.marketdata.domain.FetchPacing
+import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataRefresher
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataRepository
+import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveRefreshStateUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.ObserveSourceKeysUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshMarketDataUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.RefreshStamp
+import com.hak.hakbanggul.feature.marketdata.domain.RequestRefreshUseCase
+import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
-import com.hak.hakbanggul.feature.marketmood.domain.FetchResult
-import com.hak.hakbanggul.feature.marketmood.domain.FetchFreshness
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRefresher
-import com.hak.hakbanggul.feature.marketmood.domain.MarketDataRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withMainWindow
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveRefreshStateUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ObserveSourceKeysUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RefreshMarketDataUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RequestRefreshUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import kotlin.time.Duration.Companion.seconds
 
 // 홈 화면 위젯 테스트의 기본 상황: 진짜 시장 분위기 UseCase를 시장 분위기 테스트의 가짜로 만든다.
 // 시계 2026-11-24T01:00:00Z, 두 출처의 키 AVAILABLE, 받아 둔 값 데이터 A(성공한 때 1시간 전), 시작한 때 없음, 출처도 데이터 A.
@@ -50,6 +53,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
     val now: Instant = Instant.parse("2026-11-24T01:00:00Z")
     val repository = FakeMarketDataRepository().apply { setStored(MoodTestData.dataA(), now.minus(Duration.ofHours(1))) }
     val rulesRepository = FakeMoodRulesRepository()
+    val marketDataRules = FakeMarketDataRulesRepository()
     val clock = FakeClock(now)
     val keys = FakeApiKeyProvider()
     private val calculator = MoodCalculator(RegimeCalculator(), ValuationCalculator())
@@ -78,12 +82,11 @@ class WidgetTestFixture(private val testScope: TestScope) {
     val fetchCount get() = repository.fetchCalls.size
 
     fun start() {
-        val observeMood = ObserveMoodUseCase(rulesRepository, refresherRepository, calculator, UnconfinedTestDispatcher(testScope.testScheduler))
-        val refresh = RefreshMarketDataUseCase(refresherRepository, rulesRepository, calculator, FetchFreshness(), pacing, clock)
+        val refresh = RefreshMarketDataUseCase(refresherRepository, marketDataRules, FetchFreshness(), pacing, clock)
         // 앱 범위를 흉내 낸다. backgroundScope의 일은 advanceUntilIdle이 돌리지 않아 따로 둔다.
         val appScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScope.testScheduler))
         refresher = MarketDataRefresher(
-            refresh, observeMood, ObserveSourceKeysUseCase(rulesRepository, keys), refresherRepository, rulesRepository, FetchFreshness(), clock, appScope,
+            refresh, ObserveSourceKeysUseCase(marketDataRules, keys), refresherRepository, marketDataRules, FetchFreshness(), clock, appScope,
         )
         requestRefresh = RequestRefreshUseCase(refresher)
         observeRefreshState = ObserveRefreshStateUseCase(refresher)
@@ -92,7 +95,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
     }
 
     fun observeWidgetState(): ObserveWidgetStateUseCase = ObserveWidgetStateUseCase(
-        ObserveMoodUseCase(widgetMoodRules, repository, calculator, UnconfinedTestDispatcher(testScope.testScheduler)),
+        ObserveMoodUseCase(widgetMoodRules, repository.observeStoredSnapshot(marketDataRules), calculator, UnconfinedTestDispatcher(testScope.testScheduler)),
         observeRefreshState,
         widgetKeyProvider,
         coordinator,
@@ -179,7 +182,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
 
         // 완충 데이터: 데이터 A에서 실질금리의 마지막 102개 평일(2026-11-23으로 끝남) 값만 점수열 30, 35가 나오는 값으로 덮은 것.
         // 그 앞의 날은 2.00 그대로 둔다(1년 전 값이 있어야 금리 부담이 나온다).
-        fun bufferData(): MoodTestData.Builder {
+        fun bufferData(): MarketDataTestData.Builder {
             val values = MoodTestData.valuesForScores(listOf(30, 35))
             val builder = MoodTestData.dataA()
             MoodTestData.weekdaysEndingAt(MoodTestData.END, values.size).zip(values).forEach { (day, value) ->

@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
 import java.time.LocalDate
 
 // 용어: 콘텐츠
