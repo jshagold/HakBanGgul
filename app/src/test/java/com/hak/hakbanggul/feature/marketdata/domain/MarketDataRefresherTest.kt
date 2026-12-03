@@ -207,10 +207,10 @@ class MarketDataRefresherTest {
         assertFalse(shownWith(null, null))
     }
 
-    // R-21
+    // R-31
 
     @Test
-    fun `R-21 받는 중이 아니면 refresh로 받기가 시작되고 받는 중이 된다`() = runTest {
+    fun `R-31 받는 중이 아니면 refresh로 받기가 시작되고 받는 중이 된다`() = runTest {
         repository.setStored(dataA(), now.minus(Duration.ofMinutes(1)))
         val wait = CompletableDeferred<Unit>()
         val remote = repository.remote
@@ -229,10 +229,10 @@ class MarketDataRefresherTest {
         wait.complete(Unit)
     }
 
-    // R-28
+    // R-31
 
     @Test
-    fun `R-28 연결 안 됨으로 끝난 뒤 refresh로 다시 받는다`() = runTest {
+    fun `R-31 연결 안 됨으로 끝난 뒤 refresh로 다시 받는다`() = runTest {
         repository.fetchAnswer = { _, _ -> FetchResult.Failure(DataFetchError.NO_CONNECTION) }
         val refresher = newRefresher()
         refresher.refresh()
@@ -292,10 +292,10 @@ class MarketDataRefresherTest {
         assertFalse(refresher.state.value.isRefreshing)
     }
 
-    // R-47
+    // R-36
 
     @Test
-    fun `R-47 실패 뒤 성공하면 lastFailure가 null이 된다`() = runTest {
+    fun `R-36 실패 뒤 성공하면 lastFailure가 null이 된다`() = runTest {
         repository.fetchAnswer = { _, _ -> FetchResult.Failure(DataFetchError.NO_CONNECTION) }
         val refresher = newRefresher()
         refresher.refresh()

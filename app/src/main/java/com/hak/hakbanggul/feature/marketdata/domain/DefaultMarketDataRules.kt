@@ -4,7 +4,7 @@ import com.hak.hakbanggul.core.model.DataSource
 
 // 용어: 시장 데이터의 기본 규칙
 // 티커, FRED 시리즈 ID, 받는 기간, 여유 시간을 적는 곳은 여기 하나다. 다른 기능의 규칙은 이것에서 가져간다.
-// 대상을 더할 때는 여기에 한 줄, 화면의 TargetLabels와 strings.xml에 이름을 더한다.
+// 대상을 더할 때는 여기에 한 줄, `core/ui`의 TargetNames와 strings.xml에 이름을 더한다.
 object DefaultMarketDataRules {
 
     private fun target(id: String, ticker: String) =

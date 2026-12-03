@@ -51,6 +51,9 @@ P-01은 옮긴 클래스의 주석을 바꾸지 말라고 하지만, 옮긴 뒤 
 - R-36의 쓰는 쪽: MoodStatusTest, MarketMoodViewModelTest. R-31(새로 고침): MarketMoodViewModelTest
 - RefreshMarketDataUseCaseTest의 "R-23 받아 둔 값이 바뀌면 판정을 다시 계산해 내보낸다": MarketMoodExposedUseCaseTest로 옮김(받아 둔 값은 ObserveStoredMarketSnapshotUseCase로 넘김)
 
+### D-17 (전달 2) 전달 2의 고침
+단위 1(D-16, D-14). 전달 2에서 더한 번호 표의 두 행대로, 시장 분위기의 번호가 그대로 남아 있던 이름 다섯과 그 `// R-NN` 섹션 주석만 바꿨다: ObserveSourceKeysUseCaseTest의 R-15 → R-35, MarketDataRefresherTest의 "R-21 받는 중이 아니면 refresh로…" → R-31, "R-28 연결 안 됨으로 끝난 뒤 refresh로…" → R-31, "R-47 실패 뒤 성공하면…" → R-36, RefreshMarketDataUseCaseTest의 "R-09 R-72 미국 동부 오후 3시 59분에도…" → "R-09 R-08". 전달 1에서 이미 시장 데이터 번호로 바꾼 이름(R-53에서 온 R-28, R-143에서 온 R-15 등)은 그대로 두었다. 주석 둘은 지시대로 `core/ui`의 TargetNames 위(DefaultMoodRules → DefaultMarketDataRules)와 DefaultMarketDataRules 위(화면의 TargetLabels → `core/ui`의 TargetNames)를 고쳤다. 테스트 866개 통과(경계 검사 LayerBoundaryTest 5개 포함), 컴파일 오류 없음.
+
 ## BACKLOG
 
 ### D-13 (전달 1) 다른 기능의 테스트가 MarketDataRefresher를 직접 조립함

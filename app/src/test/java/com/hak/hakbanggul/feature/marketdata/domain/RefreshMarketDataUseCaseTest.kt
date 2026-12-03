@@ -551,7 +551,7 @@ class RefreshMarketDataUseCaseTest {
     }
 
     @Test
-    fun `R-09 R-72 미국 동부 오후 3시 59분에도 매매 판단의 날마다의 값과 달마다의 값은 거르지 않는다`() = runTest {
+    fun `R-09 R-08 미국 동부 오후 3시 59분에도 매매 판단의 날마다의 값과 달마다의 값은 거르지 않는다`() = runTest {
         start = Instant.parse("2026-11-23T20:59:00Z")
 
         useCase()()

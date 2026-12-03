@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import com.hak.hakbanggul.R
 
 // 대상 ID마다의 화면 이름. 시장 분위기와 항목 차트가 함께 쓴다.
-// 규칙에 대상을 더할 때는 DefaultMoodRules에 한 줄, 여기와 strings.xml에 이름을 더한다.
+// 규칙에 대상을 더할 때는 DefaultMarketDataRules에 한 줄, 여기와 strings.xml에 이름을 더한다.
 object TargetNames {
 
     private val names = mapOf(
