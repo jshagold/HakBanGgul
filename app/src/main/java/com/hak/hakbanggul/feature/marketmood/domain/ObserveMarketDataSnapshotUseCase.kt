@@ -2,6 +2,8 @@ package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.di.DefaultDispatcher
 import com.hak.hakbanggul.core.model.DataSource
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DailySeries
+import com.hak.hakbanggul.feature.indicatorcalc.domain.InflationRates
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketdata.domain.ObserveStoredMarketSnapshotUseCase
 import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
@@ -39,10 +41,13 @@ class ObserveMarketDataSnapshotUseCase @Inject constructor(
             judgedSeries(rules)
                 .filter { it.source == DataSource.FRED && it.kind == SeriesKind.DAILY_VALUE }
                 .forEach { series ->
-                    values[series.seriesId]
-                        ?.filter { !it.date.isAfter(broadMarketAsOfDate) }
-                        ?.maxOfOrNull { it.date }
-                        ?.let { seriesDates[series.seriesId] = it }
+                    // 전체 시장의 기준 날짜나 그 전의 날 가운데 값이 있는 가장 가까운 날. 값이 없거나 그런 날이 없으면 넣지 않는다.
+                    val list = values[series.seriesId]
+                    if (!list.isNullOrEmpty()) {
+                        val daily = DailySeries.of(list)
+                        val index = daily.floorIndex(broadMarketAsOfDate)
+                        if (index >= 0) seriesDates[series.seriesId] = daily.dates[index]
+                    }
                 }
         }
         val inflationMonth = broadMarketAsOfDate?.let {

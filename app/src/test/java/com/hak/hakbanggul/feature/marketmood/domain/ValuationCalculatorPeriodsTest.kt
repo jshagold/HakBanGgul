@@ -1,14 +1,15 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.indicatorcalc.domain.InflationRates
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.valuesForScores
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.YearMonth
 
 // 기간마다 내는 주가 위치와 금리 부담 (단위 2)
 class ValuationCalculatorPeriodsTest {

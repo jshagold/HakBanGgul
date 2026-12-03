@@ -1,11 +1,11 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.feature.indicatorcalc.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
 import java.time.LocalDate
 import kotlin.math.abs
 
 // 날짜 오름차순으로 정리한 시리즈 하나. 같은 날짜가 여럿이면 앞의 것 하나만 둔다.
-// 장세와 매매 판단이 함께 쓴다.
+// 여러 기능(시장 분위기의 장세·매매 판단과 받아 둔 값과 날짜들)이 함께 쓴다.
 class DailySeries private constructor(
     val dates: List<LocalDate>,
     val values: DoubleArray,
@@ -23,8 +23,9 @@ class DailySeries private constructor(
         return if (found >= 0) found else -(found + 1) - 1
     }
 
-    // 그 위치를 포함한 최근 count개 값의 평균. 부르는 쪽이 count개가 있는지 먼저 본다.
+    // 그 위치를 포함한 최근 count개 값의 평균. count가 1보다 작거나 그 위치까지 값이 count개가 안 되면 NaN이다.
     fun averageAt(index: Int, count: Int): Double {
+        if (count < 1 || index + 1 < count) return Double.NaN
         val sums = prefixSums
         if (sums != null) return (sums[index + 1] - sums[index + 1 - count]).toDouble() / SCALE / count
         var sum = 0.0
@@ -32,25 +33,14 @@ class DailySeries private constructor(
         return sum / count
     }
 
-    // 그 위치를 포함한 최근 count개 값의 최고. 부르는 쪽이 count개가 있는지 먼저 본다.
-    fun highAt(index: Int, count: Int): Double {
-        var high = values[index]
-        for (i in index - count + 1..index) if (values[i] > high) high = values[i]
-        return high
-    }
-
-    // 그날의 종가와 최근 1년 최고 종가로 낸 낙폭(0 이하).
-    // 최근 1년 최고 종가: 그날로부터 1년 전의 같은 날부터 그날까지(두 날 포함)의 종가 가운데 가장 높은 값
-    fun drawdownAt(index: Int): Double {
-        val value = values[index]
-        val yearAgo = dates[index].minusYears(1)
-        var high = value
-        var i = index
-        while (i >= 0 && !dates[i].isBefore(yearAgo)) {
-            if (values[i] > high) high = values[i]
-            i--
-        }
-        return (value - high) / high
+    // 1년 전과의 차이
+    // 기준 날짜(그날이나 그 전의 가장 가까운 날)의 값에서, 기준 날짜로부터 yearAgoDays일(달력) 앞의 날이나 그 전의 가장 가까운 날의 값을 뺀 것.
+    // 둘 가운데 하나라도 없으면 null이다.
+    fun yearChangeAt(asOfDate: LocalDate, yearAgoDays: Int): Double? {
+        val current = floorIndex(asOfDate)
+        val yearAgo = floorIndex(asOfDate.minusDays(yearAgoDays.toLong()))
+        if (current < 0 || yearAgo < 0) return null
+        return values[current] - values[yearAgo]
     }
 
     companion object {

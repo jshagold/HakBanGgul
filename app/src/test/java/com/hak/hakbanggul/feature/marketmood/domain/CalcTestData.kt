@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.indicatorcalc.domain.IndicatorCalcTestData
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -12,12 +13,8 @@ object CalcTestData {
     private fun daily(dates: List<LocalDate>, values: List<Double>) = dates.zip(values) { d, v -> DailyValue(d, v) }
 
     // 데이터 S: 2026-11-02(월)부터 이어진 평일 37개의 SPY 종가
-    val S_CLOSES: List<Double> = List(6) { 33.33 } + listOf(
-        99.0, 99.0, 102.0, 101.0, 101.0, 98.0, 100.0, 100.0, 100.0, 100.0, 95.0, 100.0, 100.0, 100.0, 90.0,
-        10.1, 10.2, 10.3, 10.1, 10.2, 10.3, 10.1, 10.2, 10.3,
-        0.07, 0.07, 0.07, 0.07,
-        1234.5678, 1234.5678, 1234.5679,
-    )
+    // 데이터 S의 종가는 지표 계산의 테스트 데이터(IndicatorCalcTestData)에 둔다.
+    val S_CLOSES: List<Double> = IndicatorCalcTestData.S_CLOSES
 
     val S_DATES: List<LocalDate> = MoodTestData.weekdays(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 31)).take(37)
 

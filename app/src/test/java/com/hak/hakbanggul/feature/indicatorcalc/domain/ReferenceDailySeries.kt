@@ -1,6 +1,6 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.feature.indicatorcalc.domain
 
-// 참조 계산(버전업-006 단위 2): 고치기 전의 DailySeries를 이름만 바꿔 그대로 옮긴 것이다.
+// 참조 계산(시장 분위기 버전업-006 단위 2): 고치기 전의 DailySeries를 이름만 바꿔 그대로 옮긴 것이다.
 // 고친 계산과 답이 같은지 견주는 데만 쓴다. 앱 코드를 고친 뒤에도 이 파일은 고치지 않는다.
 
 import com.hak.hakbanggul.core.model.DailyValue

@@ -1,6 +1,8 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DailySeries
+import com.hak.hakbanggul.feature.indicatorcalc.domain.InflationRates
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import java.time.LocalDate
 import javax.inject.Inject
@@ -101,9 +103,8 @@ class ValuationCalculator @Inject constructor() {
         val realYield = seriesOf(values, rules.realYieldSeries) ?: return emptyMap()
         val realYieldIndex = realYield.floorIndex(asOfDate)
         if (realYieldIndex < 0) return emptyMap()
-        // 1년 전 값: 기준 날짜에서 yearAgoDays일(달력) 앞의 날이나 그 전의 날 가운데 값이 있는 가장 가까운 날의 값
-        val yearAgoIndex = realYield.floorIndex(asOfDate.minusDays(rules.yearAgoDays.toLong()))
-        if (yearAgoIndex < 0) return emptyMap()
+        // 1년 전과의 차이: 기준 날짜에서 yearAgoDays일(달력) 앞의 날이나 그 전의 날 가운데 값이 있는 가장 가까운 날의 값과의 차이
+        val yearChange = realYield.yearChangeAt(asOfDate, rules.yearAgoDays) ?: return emptyMap()
         val treasury10y = datedValueOf(values, rules.treasury10ySeries, asOfDate) ?: return emptyMap()
         val policyRate = datedValueOf(values, rules.policyRateSeries, asOfDate) ?: return emptyMap()
         val inflation = InflationRates.latest(values[rules.consumerPriceSeries.seriesId], asOfDate) ?: return emptyMap()
@@ -124,7 +125,7 @@ class ValuationCalculator @Inject constructor() {
                 scoredStage = stages.scored,
                 displayedStage = stages.displayed.last(),
                 realYield = yields[realYieldIndex],
-                yearChange = yields[realYieldIndex] - realYield.values[yearAgoIndex],
+                yearChange = yearChange,
                 treasury10y = treasury10y,
                 policyRate = policyRate,
                 inflationRate = inflation.rate,

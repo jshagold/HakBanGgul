@@ -4,6 +4,7 @@ package com.hak.hakbanggul.feature.marketmood.domain
 // 고친 계산과 답이 같은지 견주는 데만 쓴다. 앱 코드를 고친 뒤에도 이 파일은 고치지 않는다.
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.indicatorcalc.domain.ReferenceDailySeries
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate

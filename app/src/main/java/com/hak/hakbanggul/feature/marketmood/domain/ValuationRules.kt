@@ -39,7 +39,7 @@ data class ValuationRules(
     // 용어: 소비자물가
     val consumerPriceSeries: IndicatorSeries,
     // 용어: 1년 전으로 보는 날 수
-    // 달력의 날 수
+    // 달력의 날 수. 값은 지표 계산의 기본 규칙(DefaultIndicatorCalcRules)에서 온다.
     val yearAgoDays: Int,
     // 용어: 물가 목표
     // 비율(2%는 0.02)

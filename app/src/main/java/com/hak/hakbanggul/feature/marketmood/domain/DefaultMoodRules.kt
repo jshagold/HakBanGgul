@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DefaultIndicatorCalcRules
 import com.hak.hakbanggul.feature.marketdata.domain.DefaultMarketDataRules
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 
@@ -77,7 +78,7 @@ object DefaultMoodRules {
             treasury10ySeries = series("DGS10"),
             policyRateSeries = series("DFF"),
             consumerPriceSeries = series("CPIAUCSL"),
-            yearAgoDays = 365,
+            yearAgoDays = DefaultIndicatorCalcRules.rules.yearAgoDays,
             inflationTarget = 0.02,
         ),
     )

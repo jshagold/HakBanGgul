@@ -1,17 +1,18 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
-import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DailySeries
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.closesForScores
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
+import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.valuesForScores
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withSingleWindow
+import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
-import java.time.YearMonth
 
 class ValuationCalculatorTest {
 
@@ -393,5 +394,28 @@ class ValuationCalculatorTest {
             dataA().build().let { values ->
                 requireNotNull(ValuationCalculator().assess(MoodTestData.RULES.valuation, values["SPY"], values, MoodTestData.END))
             }
+    }
+
+    // R-09 1년 전과의 차이는 지표 계산의 yearChangeAt으로 낸 것과 같다
+
+    @Test
+    fun `R-09 메인 기간의 금리 부담의 1년 전과의 차이는 DailySeries의 yearChangeAt과 같다`() {
+        val rules = small.copy(yearAgoDays = 365)
+        val days = MoodTestData.weekdays(date("2025-11-10"), end)
+        val yields = days.map { day ->
+            val value = when (day) {
+                date("2025-11-21") -> 1.82
+                date("2025-11-24") -> 1.90
+                end -> 2.79
+                else -> 2.0
+            }
+            DailyValue(day, value)
+        }
+        val values = base() + (realYield to yields)
+
+        val burdens = calculator.assessRateBurdens(rules, values, end, listOf(rules.mainPeriod()))
+
+        val expected = DailySeries.of(yields).yearChangeAt(end, rules.yearAgoDays)!!
+        assertEquals(expected, burdens.getValue(rules.mainPeriodId).value.yearChange, 0.0)
     }
 }

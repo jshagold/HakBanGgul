@@ -1,6 +1,8 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DailySeries
+import com.hak.hakbanggul.feature.indicatorcalc.domain.InflationRates
 import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
 import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
@@ -111,5 +113,20 @@ class ObserveMarketDataSnapshotUseCaseTest {
         repository.save(mapOf("SPY" to repository.stored.value.values.getValue("SPY")), at.plusSeconds(60), emptyMap())
         runCurrent()
         assertEquals(2, received.size)
+    }
+
+    // R-09 물가의 달과 FRED 시리즈마다의 날은 지표 계산으로 낸 것과 같다
+
+    @Test
+    fun `R-09 데이터 B의 물가의 달과 FRED 시리즈마다의 날은 InflationRates와 DailySeries로 낸 것과 같다`() = runTest {
+        val snapshot = snapshotOf(dataB())
+        val asOf = requireNotNull(snapshot.broadMarketAsOfDate)
+        val values = dataB().build()
+        assertEquals(InflationRates.latest(values.getValue("CPIAUCSL"), asOf)?.month, snapshot.inflationMonth)
+        assertTrue(snapshot.seriesDates.isNotEmpty())
+        snapshot.seriesDates.forEach { (id, day) ->
+            val series = DailySeries.of(values.getValue(id))
+            assertEquals(id, series.dates[series.floorIndex(asOf)], day)
+        }
     }
 }

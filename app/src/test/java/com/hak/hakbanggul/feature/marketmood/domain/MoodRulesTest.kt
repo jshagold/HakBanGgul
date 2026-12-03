@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DataSource.FRED
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DefaultIndicatorCalcRules
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit.MONTHS
@@ -101,4 +102,10 @@ class MoodRulesTest {
         assertEquals(0.02, v.inflationTarget, 0.0)
     }
 
+    // R-09 1년 전으로 보는 날 수는 지표 계산의 기본 규칙에서 온다
+
+    @Test
+    fun `R-09 매매 판단의 1년 전으로 보는 날 수는 지표 계산의 기본 규칙의 것과 같다`() {
+        assertEquals(DefaultIndicatorCalcRules.rules.yearAgoDays, rules.valuation.yearAgoDays)
+    }
 }
