@@ -112,61 +112,61 @@ class MarketDataRefresherTest {
         assertFalse(shownWith(dataA(), now.minus(Duration.ofHours(1))))
     }
 
-    // R-02, P-45, P-58 ETF는 장 마감, FRED는 6시간
+    // R-02, P-23, P-26 ETF는 장 마감, FRED는 6시간
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 1시간 전이면 받지 않는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 1시간 전이면 받지 않는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)))
         assertFalse(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 6시간 1분 전이면 받는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 6시간 1분 전이면 받는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(6).plusMinutes(1)))
         assertTrue(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 꼭 6시간 전이면 받지 않는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 꼭 6시간 전이면 받지 않는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(6)))
         assertFalse(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 5시간 59분 전이면 받지 않는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 5시간 59분 전이면 받지 않는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(5).plusMinutes(59)))
         assertFalse(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 받은 때가 지금보다 1분 뒤면 받는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 받은 때가 지금보다 1분 뒤면 받는다`() = runTest {
         storeEtfFresh(now.plus(Duration.ofMinutes(1)))
         assertTrue(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 ETF 넷 최신, FRED 가운데 DFF만 받은 때가 없으면 받는다`() = runTest {
+    fun `R-02 P-26 ETF 넷 최신, FRED 가운데 DFF만 받은 때가 없으면 받는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)))
         repository.setFetchedAt(listOf(MarketDataTestData.POLICY_RATE), null)
         assertTrue(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 SPY만 최신이 아니면 받는다`() = runTest {
+    fun `R-02 P-26 SPY만 최신이 아니면 받는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)))
         repository.setFetchedAt(listOf("SPY"), etfStale)
         assertTrue(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-58 받은 때를 읽지 못하면 받는다`() = runTest {
+    fun `R-02 P-26 받은 때를 읽지 못하면 받는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)))
         repository.failOnReadFetchedAt = true
         assertTrue(shownWithFetchedAt())
     }
 
     @Test
-    fun `R-02 P-45 SPY의 받아 둔 종가가 없으면 나머지가 최신이어도 받는다`() = runTest {
+    fun `R-02 P-23 SPY의 받아 둔 종가가 없으면 나머지가 최신이어도 받는다`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)), dataA().removeSeries("SPY"))
         assertTrue(shownWithFetchedAt())
     }
@@ -179,13 +179,13 @@ class MarketDataRefresherTest {
     }
 
     @Test
-    fun `R-31 P-58 WHEN_STALE ETF 넷 최신, FRED 1시간 전이면 SKIPPED`() = runTest {
+    fun `R-31 P-26 WHEN_STALE ETF 넷 최신, FRED 1시간 전이면 SKIPPED`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(1)))
         assertEquals(RefreshRequestResult.SKIPPED, requestWith(RefreshCondition.WHEN_STALE))
     }
 
     @Test
-    fun `R-31 P-58 WHEN_STALE ETF 넷 최신, FRED 6시간 1분 전이면 REFRESHED`() = runTest {
+    fun `R-31 P-26 WHEN_STALE ETF 넷 최신, FRED 6시간 1분 전이면 REFRESHED`() = runTest {
         storeEtfFresh(now.minus(Duration.ofHours(6).plusMinutes(1)))
         assertEquals(RefreshRequestResult.REFRESHED, requestWith(RefreshCondition.WHEN_STALE))
     }
@@ -684,7 +684,7 @@ class MarketDataRefresherTest {
         assertTrue(shownWith(before, now.minus(Duration.ofHours(1))))
     }
 
-    // 버전업-006: 받은 기간 (R-20, R-60, R-115, R-143, P-76)
+    // 시장 분위기 버전업-006: 받은 기간 (R-02, R-31, R-05, R-15, P-30)
     // 키 둘 다 쓸 수 있음, 데이터 A, ETF 넷은 장 마감 뒤에 받음, FRED 여섯은 1시간 전에 받음
 
     private val fredHourAgo get() = now.minus(Duration.ofHours(1))
@@ -710,7 +710,7 @@ class MarketDataRefresherTest {
     }
 
     @Test
-    fun `R-15 P-76 받은 기간이 하나도 없으면 받는다`() = runTest {
+    fun `R-15 P-30 받은 기간이 하나도 없으면 받는다`() = runTest {
         storeEtfFresh(fredHourAgo)
         repository.fetchedYears.clear()
         assertTrue(shownWithFetchedAt())

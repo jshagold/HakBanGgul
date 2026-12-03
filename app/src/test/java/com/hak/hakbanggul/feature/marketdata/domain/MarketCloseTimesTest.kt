@@ -12,7 +12,7 @@ class MarketCloseTimesTest {
 
     private fun next(now: String, grace: Int = 30) = MarketCloseTimes.nextDailyClose(t(now), grace)
 
-    // R-13, P-57 가장 최근 장 마감
+    // R-13, P-25 가장 최근 장 마감
 
     @Test
     fun `R-13 월요일 오후 8시면 그날 오후 4시 30분`() {
@@ -49,7 +49,7 @@ class MarketCloseTimesTest {
         assertEquals(t("2026-11-23T21:00:00Z"), latest("2026-11-23T21:10:00Z", grace = 0))
     }
 
-    // R-05, P-62 다음 날마다의 장 마감
+    // R-05, P-28 다음 날마다의 장 마감
 
     @Test
     fun `R-05 다음 장 마감은 다음 날 오후 4시 30분이고 꼭 같으면 다음 날`() {

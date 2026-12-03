@@ -9,12 +9,14 @@
 |---|---|---|
 | 1 | 2026-12-03 | 최초 전달 |
 | 2 | 2026-12-03 | D-16 (SPEC-ISSUE): 테스트 이름의 번호 표에 시장 분위기 R-15, R-21, R-28, R-47, R-72가 빠짐 → 표에 더함. D-14: 낡은 주석 둘을 고치는 지시를 더함. D-15: 전달 1로 넘긴 파일에 이 표가 빠져 있었음 |
+| 3 | 2026-12-03 | D-16: 전달 2 확인에서 시장 데이터 테스트에 시장 분위기의 번호가 더 남은 것을 찾음(이름과 섹션 주석의 Plan 번호 P-44, P-45, P-57, P-58, P-62, P-75, P-76, 묶음 주석 셋의 요구사항 번호, 시장 분위기의 버전 꼬리표 다섯). 지시가 테스트 이름과 `// R-NN` 섹션 주석의 R 번호만 다뤄 빠졌음 → 대응과 고칠 곳을 더함 |
 
 ## 1. 개요
 시장 데이터는 학반꿀이 쓰는 시장 값(대상 ETF 14개의 일 종가와 FRED 시리즈 여섯)을 어느 출처에서, 언제, 얼마나 받아 기기에 둘지 정하는 기능이다. 지금은 이 일이 시장 분위기(`feature/marketmood`) 안에 판정·화면과 섞여 있다.
 이번 변경은 기능 나누기(리팩토링)다. 받기·저장·최신 가르기·나눠 받기·뒤에서 미리 받기 코드를 새 기능 폴더 `feature/marketdata`로 옮기고, 그 코드가 판정(MoodCalculator, ObserveMoodUseCase)과 판정의 규칙(MoodRules)을 쓰지 않게 끊는다. 쓰는 사람에게 보이는 것은 바뀌지 않는다. 옮기는 클래스의 이름과 동작은 그대로이고, 있던 테스트를 함께 옮겨 그대로 통과시키는 것이 이번 변경의 확인이다. 뜻이 바뀌는 곳은 아래 지시에 "뜻이 바뀜"으로 적은 셋뿐이다.
 다른 기능(시장 분위기, 홈 화면 위젯, 항목 차트)의 코드는 옮긴 것을 가리키는 곳과 지시에 적은 곳만 고친다. 장세·매매 판단의 계산, 화면의 모양과 문구, 설정은 건드리지 않는다. 이 지시는 커밋 `82efd15`의 코드를 보고 썼다. 코드 규칙은 저장소 맨 위 `CLAUDE.md`를 따른다.
 전달 2: 단위 1은 전달 1에서 구현했다(커밋 `5a6c594`). 전달 1에서 바뀐 지시는 둘뿐이고 나머지는 그대로다: 테스트 이름의 번호 표에 더한 두 행과 그 아래 줄(D-16), 옮기기의 낡은 주석 둘(D-14). 이 둘만 고치고 테스트 통과와 경계 검사를 다시 확인한다. decisions.md는 이어서 쓴다.
+전달 3: 전달 2는 구현했다(커밋 `c122f19`). 전달 3에서 더한 지시는 하나다: 테스트 지시 > 옮기는 법의 "남은 옛 번호와 꼬리표(전달 3, D-16)". 그 지시의 테스트 파일 일곱의 이름과 주석만 고치고, 테스트 통과와 경계 검사를 다시 확인한다. 운영 코드는 고치지 않는다. decisions.md는 이어서 쓴다.
 
 ## 2. 구현 단위
 
@@ -60,6 +62,7 @@
 - 옮김 feature/marketmood/data의 MarketDataRepositoryImplFetchTest, MarketDataRepositoryImplTest, MarketResponseMapperTest → feature/marketdata/data
 - 옮김 feature/marketmood/domain의 FetchFreshnessTest, MarketCloseTimesTest, MarketDataRefresherTest, MarketDataRefresherBatchTest, MarketDataRefresherProgressTest, RefreshMarketDataUseCaseTest, ObserveSourceKeysUseCaseTest → feature/marketdata/domain
 - 나눠 옮김 MarketMoodExposedUseCaseTest, MoodRulesTest, ObserveMarketDataSnapshotUseCaseTest, MarketMoodFakes (아래 테스트 지시)
+- 수정 feature/marketdata의 RefreshMarketDataUseCaseTest, MarketDataRefresherTest, MarketDataRefresherBatchTest, MarketDataRefresherProgressTest, FetchFreshnessTest, MarketCloseTimesTest, data의 MarketDataRepositoryImplTest (테스트 이름과 주석의 번호·꼬리표만. 전달 3, D-16)
 - 수정 그 밖에 MarketDataRefresher, RefreshMarketDataUseCase, ObserveMoodUseCase 등을 만들어 쓰는 테스트(MarketMoodViewModelTest, DetailViewModelsTest, ObserveMoodStatusUseCaseTest, MoodStatusTest, WidgetTestFixture, ItemDetailViewModelTest 등): 만드는 모양과 가져오는 곳만
 
 **지시**
@@ -159,6 +162,27 @@
 | R-47 (받기에 성공하면 안내 띠를 없앰) | R-36 | R-72 (매매 판단이 쓰는 값) | R-08 |
 
 - 전달 2에서 더한 두 행(D-16)으로 바꾸는 것은 시장 분위기의 번호가 그대로 남은 이름과 `// R-NN` 섹션 주석뿐이다: ObserveSourceKeysUseCaseTest의 R-15, MarketDataRefresherTest의 "R-21 받는 중이 아니면 refresh로 받기가 시작되고 받는 중이 된다", "R-28 연결 안 됨으로 끝난 뒤 refresh로 다시 받는다", "R-47 실패 뒤 성공하면 lastFailure가 null이 된다", RefreshMarketDataUseCaseTest의 "R-09 R-72 미국 동부 오후 3시 59분에도 매매 판단의 날마다의 값과 달마다의 값은 거르지 않는다". 전달 1에서 이미 이 표대로 시장 데이터의 번호로 바꾼 이름(시장 분위기 R-53에서 온 R-28, R-143에서 온 R-15 등)은 다시 바꾸지 않는다.
+
+- 남은 옛 번호와 꼬리표(전달 3, D-16). 옮긴 테스트에 시장 분위기의 번호가 아직 남아 있다. 아래만 고치고, 테스트의 경우와 기대 값, 그 밖의 이름은 바꾸지 않는다.
+  - 테스트 이름과 주석의 Plan 번호는 시장 분위기 Plan의 번호다. 아래 표로 시장 데이터 Plan의 번호로 바꾼다. 이 표의 번호는 하나에 하나다.
+
+| 시장 분위기 Plan | 시장 데이터 Plan |
+|---|---|
+| P-44 | P-22 |
+| P-45 | P-23 |
+| P-57 | P-25 |
+| P-58 | P-26 |
+| P-62 | P-28 |
+| P-75 | P-29 |
+| P-76 | P-30 |
+
+- 그 번호가 있는 곳(커밋 `c122f19` 기준): RefreshMarketDataUseCaseTest의 `// R-26, P-44 끝난 때`와 "R-15 P-75 저장할 때 요청한 기간을 받은 기간으로 넘긴다", MarketDataRefresherBatchTest의 `// R-02, P-45 받아 둔 종가가 없는 대상`과 `// R-26, P-44 끝난 때는 받는 중이 풀리기 전`, MarketDataRepositoryImplTest의 "R-24 P-75 받은 기간을 읽다가 예외가 나면 예외 없이 빈 맵", FetchFreshnessTest의 `// R-14, P-58 fredFetchedAt`과 "P-76 규칙의 받는 기간을 줄이면 이미 받은 값은 짧지 않다", MarketCloseTimesTest의 `// R-13, P-57 가장 최근 장 마감`과 `// R-05, P-62 다음 날마다의 장 마감`, MarketDataRefresherTest의 `// R-02, P-45, P-58 ETF는 장 마감, FRED는 6시간`, "R-02 P-58 …"로 시작하는 이름 여덟, "R-02 P-45 SPY의 받아 둔 종가가 없으면 나머지가 최신이어도 받는다", "R-31 P-58 WHEN_STALE …"로 시작하는 이름 둘, "R-15 P-76 받은 기간이 하나도 없으면 받는다".
+- 묶음 주석 셋의 요구사항 번호와 Plan 번호는 위 두 표로 바꾼다. 바뀐 뒤의 줄은 아래와 같다. 시장 분위기 R-55는 저장의 테스트라 R-23이다(D-08과 같다).
+  - MarketDataRepositoryImplTest `// 버전업-006: 받은 기간 (R-48, R-55, R-56, R-109, R-143, P-75)` → `// 시장 분위기 버전업-006: 받은 기간 (R-20, R-23, R-24, R-13, R-15, P-29)`
+  - FetchFreshnessTest `// 버전업-006: 받은 기간 (R-109, R-143, P-76)` → `// 시장 분위기 버전업-006: 받은 기간 (R-13, R-15, P-30)`
+  - MarketDataRefresherTest `// 버전업-006: 받은 기간 (R-20, R-60, R-115, R-143, P-76)` → `// 시장 분위기 버전업-006: 받은 기간 (R-02, R-31, R-05, R-15, P-30)`
+- 시장 분위기의 버전을 가리키는 꼬리표는 앞에 "시장 분위기 "를 붙인다. 시장 데이터에는 버전업이 아직 없어 이 기능의 버전으로 읽히지 않게 하려는 것이다. 위의 셋 말고 둘이다: RefreshMarketDataUseCaseTest의 `// 버전업-006 단위 1: 받은 기간` → `// 시장 분위기 버전업-006 단위 1: 받은 기간`, MarketDataRefresherProgressTest의 맨 위 주석 끝 `(버전업-004 단위 2)` → `(시장 분위기 버전업-004 단위 2)`.
+- 고친 뒤 시장 데이터의 테스트 폴더(`feature/marketdata`)에서 `P-[0-9]+`와 `버전업-0`을 찾아, 남은 Plan 번호가 모두 시장 데이터 Plan의 번호(P-22, P-23, P-25, P-26, P-28, P-29, P-30)이고 버전 꼬리표가 모두 "시장 분위기 "로 시작하는지 본다. 위에 적지 않은 곳이 나오면 같은 표로 바꾸고 DECISION에 적는다.
 
 - 시험용 규칙: 지금 시장 분위기의 시험용 규칙(MoodTestData.RULES. 섹터를 QQQ, SMH, XLK로 줄임)과 같은 대상을 가진 시장 데이터의 시험용 규칙(DefaultMarketDataRules에서 섹터를 같은 셋으로 줄인 것)을 두고, 받기 테스트는 그것을 쓴다. 시장 분위기의 시험용 규칙의 대상은 그것과 같은 것을 가리킨다.
 - 가짜와 테스트 데이터: FakeMarketDataRepository, FakeClock, SchedulerClock, DEFAULT_PACING과 시장 데이터의 규칙 가짜는 시장 데이터의 테스트 패키지에 둔다. 시장 데이터의 테스트는 시장 분위기의 운영 코드를 가져오지 않는다(테스트에서도 의존 방향을 지킨다). 값을 만드는 테스트 데이터(데이터 A, B 등)를 어떻게 나눌지는 CLI가 정하고 DECISION으로 적는다.

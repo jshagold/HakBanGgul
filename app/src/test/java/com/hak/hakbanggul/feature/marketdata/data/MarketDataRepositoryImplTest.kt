@@ -404,7 +404,7 @@ class MarketDataRepositoryImplTest {
         assertEquals(1, received.size)
     }
 
-    // 버전업-006: 받은 기간 (R-48, R-55, R-56, R-109, R-143, P-75)
+    // 시장 분위기 버전업-006: 받은 기간 (R-20, R-23, R-24, R-13, R-15, P-29)
 
     private val dfii10 = mapOf("DFII10" to listOf(value("2026-11-23", 2.0)))
 
@@ -452,7 +452,7 @@ class MarketDataRepositoryImplTest {
     }
 
     @Test
-    fun `R-24 P-75 받은 기간을 읽다가 예외가 나면 예외 없이 빈 맵`() = runTest {
+    fun `R-24 P-29 받은 기간을 읽다가 예외가 나면 예외 없이 빈 맵`() = runTest {
         repository.save(spy, t0100, mapOf("SPY" to 14))
         stampDao.failOnGetByPrefix = true
 

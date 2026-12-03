@@ -28,7 +28,7 @@ import org.junit.Test
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
-// 받기 관리자의 진행(받을 차례인 ETF, 아직 보내지 않은 종목 수, 전체 시장의 값을 받음) (버전업-004 단위 2)
+// 받기 관리자의 진행(받을 차례인 ETF, 아직 보내지 않은 종목 수, 전체 시장의 값을 받음) (시장 분위기 버전업-004 단위 2)
 // 시험용 규칙, 시계 2026-11-24T01:00:00Z(가상 시간에 묶음), 키 둘 AVAILABLE, 받아 둔 값 데이터 A,
 // FRED 받은 때 지금 - 1시간, ETF는 테스트마다 정한다(stale에 든 것만 받은 때 없음, 나머지 최신). 세 때 없음, 출처 데이터 A.
 @OptIn(ExperimentalCoroutinesApi::class)

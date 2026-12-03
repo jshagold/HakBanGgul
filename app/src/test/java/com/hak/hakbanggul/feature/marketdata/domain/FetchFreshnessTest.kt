@@ -76,7 +76,7 @@ class FetchFreshnessTest {
         assertEquals(emptyList<String>(), stale(allAt(fresh), values))
     }
 
-    // R-14, P-58 fredFetchedAt
+    // R-14, P-26 fredFetchedAt
 
     private val fredIds = listOf(MarketDataTestData.YIELD_CURVE, MarketDataTestData.HIGH_YIELD) + MarketDataTestData.VALUATION_SERIES
 
@@ -94,7 +94,7 @@ class FetchFreshnessTest {
         assertNull(freshness.fredFetchedAt(rules, fetchedAt))
     }
 
-    // 버전업-006: 받은 기간 (R-109, R-143, P-76)
+    // 시장 분위기 버전업-006: 받은 기간 (R-13, R-15, P-30)
 
     private fun years(vararg pairs: Pair<String, Int>) = etfs.associateWith { 14 } + pairs
 
@@ -117,7 +117,7 @@ class FetchFreshnessTest {
     }
 
     @Test
-    fun `P-76 규칙의 받는 기간을 줄이면 이미 받은 값은 짧지 않다`() {
+    fun `P-30 규칙의 받는 기간을 줄이면 이미 받은 값은 짧지 않다`() {
         val shorter = rules.copy(closeFetchYears = 10)
         assertEquals(emptyList<String>(), stale(allAt(fresh), rules = shorter, fetchedYears = etfs.associateWith { 14 }))
         assertEquals(emptyList<String>(), stale(allAt(fresh), rules = shorter, fetchedYears = etfs.associateWith { 10 }))

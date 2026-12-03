@@ -185,7 +185,7 @@ class MarketDataRefresherBatchTest {
         assertFalse(refresher.state.value.isRefreshing)
     }
 
-    // R-02, P-45 받아 둔 종가가 없는 대상
+    // R-02, P-23 받아 둔 종가가 없는 대상
 
     @Test
     fun `R-02 받아 둔 값에 XLK가 없으면 화면이 보이게 될 때 받는다`() = runTest {
@@ -290,7 +290,7 @@ class MarketDataRefresherBatchTest {
         assertEquals(RefreshRequestResult.REFRESHED, requestNotRecent(null, -3600))
     }
 
-    // R-26, P-44 끝난 때는 받는 중이 풀리기 전
+    // R-26, P-22 끝난 때는 받는 중이 풀리기 전
 
     @Test
     fun `R-26 받는 중이 풀린 첫 값을 받은 때 끝난 때가 이미 적혀 있고 곧바로 청하면 SKIPPED`() = runTest {

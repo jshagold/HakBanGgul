@@ -607,7 +607,7 @@ class RefreshMarketDataUseCaseTest {
         assertTrue(repository.saveCalls.all { it.fetchedAt == startedAt })
     }
 
-    // R-26, P-44 끝난 때
+    // R-26, P-22 끝난 때
 
     @Test
     fun `R-26 끝난 때는 받기가 끝난 때로 한 번 적고 마지막으로 불린 것이다`() = runTest {
@@ -759,12 +759,12 @@ class RefreshMarketDataUseCaseTest {
         assertEquals(listOf(listOf("SMH", "XLK")), twelveDataSent().map { it.ids })
     }
 
-    // 버전업-006 단위 1: 받은 기간
+    // 시장 분위기 버전업-006 단위 1: 받은 기간
 
     private val fredYears = mapOf(YIELD_CURVE to 6, HIGH_YIELD to 6, "DFII10" to 11, "DGS10" to 6, "DFF" to 6, "CPIAUCSL" to 6)
 
     @Test
-    fun `R-15 P-75 저장할 때 요청한 기간을 받은 기간으로 넘긴다`() = runTest {
+    fun `R-15 P-29 저장할 때 요청한 기간을 받은 기간으로 넘긴다`() = runTest {
         useCase()()
 
         val fredSave = repository.saveCalls.single { YIELD_CURVE in it.values }
