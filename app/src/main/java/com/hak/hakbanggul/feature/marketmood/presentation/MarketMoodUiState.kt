@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import com.hak.hakbanggul.core.model.DataSource
 import com.hak.hakbanggul.core.ui.KeyBadgeKind
 import com.hak.hakbanggul.core.ui.UiText
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 
 // 용어: 시장 분위기

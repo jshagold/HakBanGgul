@@ -6,7 +6,7 @@ import com.hak.hakbanggul.feature.homewidget.domain.WidgetContent
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetState
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetValuation
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 
 // 용어: 홈 화면 위젯

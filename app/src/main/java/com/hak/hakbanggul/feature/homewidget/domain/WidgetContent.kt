@@ -1,6 +1,6 @@
 package com.hak.hakbanggul.feature.homewidget.domain
 
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import java.time.LocalDate
 
 // 홈 화면 위젯이 보여 주는 것 셋

@@ -1,4 +1,4 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.feature.regime.domain
 
 // 점수 기준의 종류와 기준 숫자. 기간마다 다른 숫자(평균 일수, 고점 일수, 고점 기준, 기울기 일수)는 RegimePeriod에 있다.
 sealed interface ScoringRule {

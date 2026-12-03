@@ -31,7 +31,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred

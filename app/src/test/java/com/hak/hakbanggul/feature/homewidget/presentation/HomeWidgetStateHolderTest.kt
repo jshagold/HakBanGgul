@@ -17,7 +17,7 @@ import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetTestFixture.Companion.bufferData
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetValuation
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi

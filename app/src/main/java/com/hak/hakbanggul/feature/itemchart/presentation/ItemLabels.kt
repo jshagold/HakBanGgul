@@ -9,9 +9,9 @@ import com.hak.hakbanggul.core.ui.chart.ChartLegendKind
 import com.hak.hakbanggul.feature.itemchart.domain.ItemCurrentValue
 import com.hak.hakbanggul.feature.itemchart.domain.ItemKind
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 
 // 항목 하나의 문구. 일수, 기간, 기준 숫자, 목표는 규칙의 값을 끼운 것이다.
 data class ItemTexts(

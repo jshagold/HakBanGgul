@@ -4,6 +4,7 @@ import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

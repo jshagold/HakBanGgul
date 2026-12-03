@@ -8,13 +8,14 @@ import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketdata.domain.ObserveStoredMarketSnapshotUseCase
 import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
 import com.hak.hakbanggul.feature.marketdata.domain.StoredMarketSnapshot
+import com.hak.hakbanggul.feature.regime.domain.IndicatorInput
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import java.time.LocalDate
-import javax.inject.Inject
 
 // 규칙과 받아 둔 값으로 받아 둔 값과 날짜들을 내준다. 한 벌을 기다리지 않고, 화면이나 받기 관리자 없이도 받아 둔 값으로 낸다.
 // 받아 둔 값과 대상마다·전체 시장의 기준 날짜는 시장 데이터에서 받고, FRED 시리즈마다의 날과 물가의 달은 여기서 낸다.

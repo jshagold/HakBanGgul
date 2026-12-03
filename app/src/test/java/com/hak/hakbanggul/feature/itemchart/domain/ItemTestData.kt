@@ -5,12 +5,12 @@ import com.hak.hakbanggul.feature.marketdata.domain.FakeMarketDataRepository
 import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
+import com.hak.hakbanggul.feature.regime.domain.IndicatorInput
 import com.hak.hakbanggul.feature.marketmood.domain.MarketDataSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketDataSnapshotUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first

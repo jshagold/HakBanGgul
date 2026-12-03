@@ -6,7 +6,7 @@ import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
@@ -19,9 +19,9 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.valuesForScores
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withRegimeWeights
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withSingleWindow
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withWindow
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import org.junit.Assert.assertEquals

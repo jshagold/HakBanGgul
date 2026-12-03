@@ -23,14 +23,14 @@ import com.hak.hakbanggul.feature.itemchart.domain.ItemTrail
 import com.hak.hakbanggul.feature.itemchart.domain.ItemTrailCalculator
 import com.hak.hakbanggul.feature.itemchart.domain.ItemTrailPoint
 import com.hak.hakbanggul.feature.marketmood.domain.DefaultMoodRules
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
+import com.hak.hakbanggul.feature.regime.domain.IndicatorInput
+import com.hak.hakbanggul.feature.regime.domain.IndicatorRule
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketmood.domain.MarketDataSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

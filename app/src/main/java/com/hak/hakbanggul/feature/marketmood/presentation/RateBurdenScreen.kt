@@ -11,8 +11,8 @@ import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.ChartRange
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.core.ui.chart.ChartCard
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
 import java.time.LocalDate
 import com.hak.hakbanggul.core.ui.asString
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme

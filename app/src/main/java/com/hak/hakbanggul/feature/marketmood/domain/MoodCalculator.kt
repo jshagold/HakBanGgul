@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import javax.inject.Inject
 
 // 받아 둔 일별 값과 규칙으로 판정(전체 시장의 메인 장세와 메인 매매 판단)을 내는 순수 계산기.

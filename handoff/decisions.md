@@ -1,47 +1,40 @@
-기능: 지표 계산
+기능: 장세
 변경: 신규 개발 (CS-009)
 
 ## DECISION
 
-### D-01 (전달 1) 새 용어의 영어 이름과 주석
-단위 1(P-01). `// 용어: 지표 계산`은 IndicatorCalcRules.kt의 맨 위(IndicatorCalcRules 선언 위)에 두었다. IndicatorCalcRules는 `// 용어: 지표 계산의 규칙`, DefaultIndicatorCalcRules는 `// 용어: 지표 계산의 기본 규칙`이다. IndicatorCalcRules.yearAgoDays 위에는 지시대로 `// 용어: 1년 전으로 보는 날 수`와 `// 달력의 날 수`를 달았다(ValuationRules에도 같은 용어 주석이 있고 영어 이름은 둘 다 `yearAgoDays`다).
+### D-01 (전달 1) 옮긴 선언을 둔 파일과 주석
+단위 1(P-01, P-02). 지시대로 IndicatorGroupRule·IndicatorRule은 MoodRules.kt에서 떼어 `feature/regime/domain/IndicatorRule.kt`에, GroupAssessment·IndicatorAssessment·IndicatorEvidence는 MoodAssessment.kt에서 떼어 `feature/regime/domain/IndicatorAssessment.kt`에 그대로(주석 포함)옮겼다. PeriodLength·PeriodUnit, TrailPoint·Trailed, DecimalRounding은 패키지 선언만 바꿔 `core/model`로 옮겼다.
+옮긴 선언의 주석은 고치지 않았다. RegimeAssessment 위의 "MoodAssessment의 장세 부분과 같은 필드다", Trail.kt의 "장세 MarketStage, 매매 판단 ValuationStage", DecimalRounding의 "계산기들(장세, 매매 판단)"은 다른 기능을 이름으로 말하지만 옮긴 뒤에도 틀리지 않고 가져오기도 생기지 않아 그대로 두었다.
+고친 주석은 지시에 적힌 셋(DefaultMoodRules 위, SeriesExtremes 맨 위, DefaultRegimeRules 위에 옮긴 주석)뿐이다. DefaultRegimeRules 위에는 지시의 두 줄에 더해 "채권 신호의 시리즈는 시장 데이터의 기본 규칙에서 가져온다. 티커나 시리즈의 출처·종류를 여기에 다시 적지 않는다."를 달았다(DefaultMoodRules의 같은 뜻의 주석을 장세 쪽에도 둔 것).
 
-### D-02 (전달 1) 옮긴 뒤 고친 주석
-단위 1(P-01의 "옮긴 뒤 틀린 것을 가리키게 된 주석은 고친다"). 고친 곳:
-- DailySeries 위: "장세와 매매 판단이 함께 쓴다" → "여러 기능(시장 분위기의 장세·매매 판단과 받아 둔 값과 날짜들)이 함께 쓴다"
-- DailySeries.averageAt 위: "부르는 쪽이 count개가 있는지 먼저 본다" → "count가 1보다 작거나 그 위치까지 값이 count개가 안 되면 NaN이다"(지시)
-- InflationRates 위: "ValuationCalculator와 ObserveMarketDataSnapshotUseCase가 함께 써" → "시장 분위기의 ValuationCalculator와 ObserveMarketDataSnapshotUseCase가 함께 써"
-- ValuationCalculator.assessRateBurdens의 "1년 전 값: …" 주석을 yearChangeAt을 부르는 줄에 맞춰 "1년 전과의 차이: …"로 고침
-- 시장 분위기 CalcTestData의 S_CLOSES 위에 "데이터 S의 종가는 지표 계산의 테스트 데이터(IndicatorCalcTestData)에 둔다"를 더함
-SeriesExtremes로 옮긴 `highAt`, `drawdownAt`의 주석은 그대로다. 그 파일 맨 위에 지표 계산에 두지 않은 까닭(시장 분위기만 쓰는 값) 한 줄을 달았다.
+### D-02 (전달 1) DefaultRegimeRules의 모양
+단위 1(P-06). `val rules: RegimeRules`는 DefaultMoodRules의 `regime = RegimeRules(...)` 블록을 글자 그대로 옮겼다(들여쓰기만 맞춤). 채권 신호의 시리즈를 꺼내는 `private fun series(id)`는 DefaultMoodRules의 것과 같은 몸통과 같은 `requireNotNull` 글로 DefaultRegimeRules 안에 두었다. DefaultMoodRules의 `series(id)`는 매매 판단의 시리즈(DFII10 등)에 아직 쓰여 남겼다.
 
-### D-03 (전달 1) InflationRates.monthly와 latest를 짠 법
-단위 1(P-06, R-06, R-07). `monthly`는 지금 `latest`가 하던 대로 값을 날짜순으로 놓고 달마다 처음 값 하나를 HashMap에 둔 뒤, 12달 전 달이 있는 달만 달 오름차순으로 InflationRate를 만든다. `latest`는 `monthly(values)` 가운데 기준 날짜가 든 달 이하인 마지막을 돌려준다. 같은 계산을 한 곳에만 두려는 것이다. values가 null이거나 비면 monthly가 빈 목록이라 latest는 null이다(지금과 같다).
+### D-03 (전달 1) highAt을 둔 곳
+단위 1(P-04). `highAt`은 RegimeCalculator.kt 파일 맨 아래에 파일 안에서만 보이는 `private fun DailySeries.highAt(...)`로 두었다(클래스 밖의 최상위 private). 몸통과 주석은 그대로다.
 
-### D-04 (전달 1) ValuationCalculator에서 1년 전과의 차이를 내는 자리
-단위 1(P-05). `realYield.yearChangeAt(asOfDate, rules.yearAgoDays) ?: return emptyMap()`을 지금 `yearAgoIndex`를 보던 자리(실질금리의 날을 본 바로 뒤, 10년물·기준금리·물가보다 앞)에 두었다. 빈 맵을 돌려주는 조건과 그 차례가 지금과 같고, 1년 전과의 차이 값도 같은 두 값의 차라 그대로다(ValuationCalculatorTest의 R-79와 새 R-09 테스트 통과).
+### D-04 (전달 1) 데이터 L의 걸음 함수 `next`를 공개로 둠
+테스트 지시(데이터 L을 IndicatorCalcTestData로). CalcTestData에서 `next`를 빼라고 했지만, CalcTestData에 남는 `realYieldL`도 같은 `next`로 걸음을 낸다. 같은 함수를 두 곳에 두지 않으려고 IndicatorCalcTestData의 `next`를 private이 아닌 `fun next(s: Long)`로 두고, `realYieldL`이 `IndicatorCalcTestData.next`를 부르게 했다. 몸통은 그대로라 실질금리 L의 값도 그대로다. IndicatorCalcTestData는 지시대로 `L_DATES`를 MarketDataTestData의 `weekdaysEndingAt`으로 내므로, 지표 계산의 테스트 데이터가 시장 데이터의 테스트 데이터를 가져오게 됐다(운영 코드에는 없다).
 
-### D-05 (전달 1) ObserveMarketDataSnapshotUseCase의 FRED 시리즈마다의 날
-단위 1(P-09, R-04). 시리즈의 값이 null이거나 비면 넣지 않고, 아니면 `DailySeries.of(값)`의 `floorIndex(전체 시장의 기준 날짜)`가 0 이상일 때 그 위치의 날을 넣는다. 같은 날의 값이 여럿이어도 날짜는 같으므로 지금의 "기준 날짜 이하의 가장 늦은 날"과 답이 같다(R-139 테스트 통과).
+### D-05 (전달 1) CalcTestData와 CalculatorReferenceTest에 남은 것
+테스트 지시. CalcTestData에는 `END`, `daily`, `realYieldL`, `realYieldDataL`, `timingData`가 남고, 데이터 L의 날과 종가는 `IndicatorCalcTestData.L_DATES`, `IndicatorCalcTestData.closesL`을 직접 부른다. 이번 변경으로 쓰지 않게 된 것은 없다. `timingData`는 이번 변경 전(커밋 `8318abc`)에도 쓰는 곳이 없었다.
+CalculatorReferenceTest의 "R-142 R-72 R-74 R-77 데이터 L의 주가 위치가…"는 SPY 종가를 `CalcTestData.dataL()`에서 꺼냈다. dataL을 장세의 RegimeTestData로 옮겨, 같은 값을 `RegimeTestData.dataL().getValue("SPY")`로 꺼내게 했다(시장 분위기가 장세를 쓰는 방향이라 의존 방향에 맞다).
 
-### D-06 (전달 1) 테스트 데이터와 새 테스트를 짠 법
-테스트 지시. IndicatorCalcTestData에는 지시대로 데이터 S의 종가(S_CLOSES) 하나만 두었다. 그 위 설명 주석에 출처를 "(시장 분위기 버전업-006 단위 2의 견줌 데이터)"로 적었다. 그래서 고친 뒤 `버전업-0`을 찾으면 지시에 적힌 곳 말고 이 줄도 나오지만, "시장 분위기 "로 시작한다. 지표 계산 테스트 폴더에서 `P-[0-9]+`를 찾은 결과는 DailySeriesTest의 P-04 넷(맨 위 주석 하나, 이름 셋)뿐이다.
-새 테스트:
-- R-06: 값을 거꾸로 넘겨 날짜순으로 놓는지도 함께 본다. 달마다 값은 100.0부터 1.0씩 오르게 만드는 도우미(monthlyValues)를 두었다.
-- R-07: 2024-09-01 ~ 2026-10-01(2025-10만 없음)의 달마다 값으로 만든다. "12달 전 달의 값이 있는 달이 없음"은 2026-01 ~ 2026-10의 열 달만 있는 값으로 만들었다.
-- R-09(ValuationCalculatorTest): 이 파일에서 금리 부담을 내는 경우로 R-79의 첫 경우(작은 규칙, yearAgoDays 365)를 썼다.
+### D-06 (전달 1) 가져오기를 고친 곳
+"가져오는 곳만 고치는" 목록의 파일은 가져오기만 바꾸거나 더했고 몸통은 바꾸지 않았다. 운영 코드에서 고친 파일은 목록과 같았다. 목록 밖에서 고친 것은 하나다: 위젯의 WidgetTestFixture가 MarketStage를 패키지 이름까지 적어 쓰던 두 곳(`com.hak.hakbanggul.feature.marketmood.domain.MarketStage.BULL`, `.NEUTRAL`)을 장세의 패키지로 바꿨다.
 
-### D-07 (전달 1) 참조 계산이 가져오는 곳
-테스트 지시(옮기는 법). ReferenceRegimeCalculator, ReferenceValuationCalculator는 ReferenceDailySeries를 지표 계산의 테스트 패키지에서 가져온다. ReferenceValuationCalculator는 지금도 운영의 InflationRates를 부르므로 그것도 지표 계산에서 가져오게 했다(몸통은 그대로). ValuationCalculatorPeriodsTest도 InflationRates의 가져오는 곳만 바꿨다.
+### D-07 (전달 1) 번호와 꼬리표를 다시 찾은 결과
+테스트 지시(옛 번호와 꼬리표). 고친 뒤 찾은 결과는 지시와 같다. 장세의 테스트 폴더: R 번호 R-01~R-12, R-14, R-15(R-13은 이름에 없음), P 번호 P-15뿐, 버전 꼬리표 넷 모두 "시장 분위기 버전업-…"(RegimeTestData와 RegimeCalculatorReferenceTest의 맨 위 주석, ReferenceRegimeCalculator, RegimeCalculatorTest의 `// R-10, P-15 … (시장 분위기 버전업-005)`). `core/model`의 테스트: 번호와 꼬리표마다 앞에 "장세" 또는 "시장 분위기"가 붙는다(PeriodLengthTest 주석의 `시장 분위기 R-123, R-133, P-74`는 하나의 "시장 분위기"가 셋을 덮는다). 지시에 적히지 않은 곳은 나오지 않았다.
 
 ## BACKLOG
 
-없음
+### D-08 (전달 1) 쓰는 곳이 없는 시험 데이터 timingData
+시장 분위기 테스트의 `CalcTestData.timingData`는 이번 변경 전부터 쓰는 테스트가 없다(계산 시간을 재던 테스트가 없어진 것으로 보인다). 다시 쓸 일이 없으면 지우고, 쓸 일이 있으면 그 테스트를 다시 둔다. 고칠 곳: app/src/test/.../feature/marketmood/domain/CalcTestData.
 
 ## SPEC-ISSUE
 
-### D-08 (전달 1) Changeset ID가 앞 변경과 같음
-tasks.md 머리말의 `변경: 신규 개발 (CS-009)`는 바로 앞 변경(기능: 시장 데이터)의 Changeset ID와 같다. 기능 줄이 달라 CLAUDE.md의 가르는 법으로는 새 변경으로 보고 decisions.md를 새로 만들었다. 이 변경의 Changeset ID가 CS-010이어야 하는지 정해 주면, 다음 전달 때 두 파일의 머리말을 그대로 맞춘다.
+없음
 
 ## BUG
 
@@ -50,3 +43,9 @@ tasks.md 머리말의 `변경: 신규 개발 (CS-009)`는 바로 앞 변경(기�
 ## TECH-LIMIT
 
 없음
+
+## 테스트 결과
+
+- 이 변경 전(커밋 `8318abc`): 테스트 883개, 883개 통과
+- 이 변경 뒤: 테스트 886개, 886개 통과(실패 0, 건너뜀 0). 늘어난 3개는 RegimeCalculatorReferenceTest의 데이터 A 장세 경우(CalculatorReferenceTest의 한 테스트에서 떼어 냄), DefaultRegimeRulesTest의 `R-01 장세의 기간과 메인`(MoodRulesTest의 R-102에서 떼어 냄), MoodRulesTest의 새 `장세 R-15 …`다.
+- 경계 검사 LayerBoundaryTest: 5개 모두 통과

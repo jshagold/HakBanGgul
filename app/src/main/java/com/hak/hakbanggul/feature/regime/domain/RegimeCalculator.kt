@@ -1,17 +1,16 @@
-package com.hak.hakbanggul.feature.marketmood.domain
-
-// 참조 계산(버전업-006 단위 2): 고치기 전의 RegimeCalculator를 이름만 바꿔 그대로 옮긴 것이다.
-// 고친 계산과 답이 같은지 견주는 데만 쓴다. 앱 코드를 고친 뒤에도 이 파일은 고치지 않는다.
+package com.hak.hakbanggul.feature.regime.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
-import com.hak.hakbanggul.feature.indicatorcalc.domain.ReferenceDailySeries
-import java.math.BigDecimal
-import java.math.RoundingMode
+import com.hak.hakbanggul.core.model.DecimalRounding
+import com.hak.hakbanggul.core.model.TrailPoint
+import com.hak.hakbanggul.core.model.Trailed
+import com.hak.hakbanggul.feature.indicatorcalc.domain.DailySeries
 import java.time.LocalDate
+import javax.inject.Inject
 
 // 한 대상, 한 기간의 장세를 내는 순수 계산기.
 // 항목이 무엇인지 모르고 규칙의 목록만 돈다. 지금 시각을 쓰지 않아 같은 값이면 늘 같은 장세가 난다.
-class ReferenceRegimeCalculator {
+class RegimeCalculator @Inject constructor() {
 
     // closes: 그 대상의 종가. values: 시리즈 ID마다의 받아 둔 값(Series 항목이 쓴다).
     // 거래일은 그 대상의 종가가 있는 날이고, 기준 날짜는 그 가장 최근 거래일이다. 기준 날짜를 계산할 수 없으면 null이다.
@@ -32,16 +31,16 @@ class ReferenceRegimeCalculator {
     ): Trailed<RegimeAssessment, MarketStage>? {
         if (closes.isNullOrEmpty()) return null
         if (rules.groups.isEmpty() || rules.groups.any { it.indicators.isEmpty() }) return null
-        val close = ReferenceDailySeries.of(closes)
+        val close = DailySeries.of(closes)
 
-        val series = HashMap<String, ReferenceDailySeries>()
+        val series = HashMap<String, DailySeries>()
         for (indicator in rules.groups.flatMap { it.indicators }) {
             val input = indicator.input as? IndicatorInput.Series ?: continue
             val id = input.series.seriesId
             if (id in series) continue
             val list = values[id]
             if (list.isNullOrEmpty()) return null
-            series[id] = ReferenceDailySeries.of(list)
+            series[id] = DailySeries.of(list)
         }
 
         // 용어: 거래일
@@ -78,8 +77,8 @@ class ReferenceRegimeCalculator {
     private fun canScore(
         rules: RegimeRules,
         period: RegimePeriod,
-        close: ReferenceDailySeries,
-        series: Map<String, ReferenceDailySeries>,
+        close: DailySeries,
+        series: Map<String, DailySeries>,
         index: Int,
     ): Boolean {
         val count = index + 1
@@ -128,8 +127,8 @@ class ReferenceRegimeCalculator {
     private fun assessGroups(
         rules: RegimeRules,
         period: RegimePeriod,
-        close: ReferenceDailySeries,
-        series: Map<String, ReferenceDailySeries>,
+        close: DailySeries,
+        series: Map<String, DailySeries>,
         index: Int,
     ): List<GroupAssessment> =
         rules.groups.map { group ->
@@ -143,7 +142,7 @@ class ReferenceRegimeCalculator {
         }
 
     // 현재 상태는 단계를 가르기 전에 소수 여섯 자리로 반올림한다. 경계에 꼭 걸리는 날에 계산 오차로 단계가 달라지지 않게 한다.
-    private fun compositeOf(groups: List<GroupAssessment>): Double = round(groups.sumOf { it.score * it.weight })
+    private fun compositeOf(groups: List<GroupAssessment>): Double = DecimalRounding.round(groups.sumOf { it.score * it.weight })
 
     private fun stageOf(rules: RegimeRules, score: Double): MarketStage = when {
         score >= rules.upperBoundary -> MarketStage.BULL
@@ -156,8 +155,8 @@ class ReferenceRegimeCalculator {
     private fun assessIndicator(
         indicator: IndicatorRule,
         period: RegimePeriod,
-        close: ReferenceDailySeries,
-        series: Map<String, ReferenceDailySeries>,
+        close: DailySeries,
+        series: Map<String, DailySeries>,
         index: Int,
     ): IndicatorAssessment {
         val today = close.values[index]
@@ -165,10 +164,10 @@ class ReferenceRegimeCalculator {
             is ScoringRule.AboveAverage -> {
                 // 용어: 평균 괴리
                 val averageDeviation = today / close.averageAt(index, period.averageDays) - 1
-                val rounded = round(averageDeviation)
+                // 소수 여섯 자리로 반올림한 값으로 견준다(DecimalRounding).
                 val score = when {
-                    rounded >= scoring.averageBand -> 1.0
-                    rounded >= -scoring.averageBand -> 0.0
+                    DecimalRounding.roundedAtLeast(averageDeviation, scoring.averageBand) -> 1.0
+                    DecimalRounding.roundedAtLeast(averageDeviation, -scoring.averageBand) -> 0.0
                     else -> -1.0
                 }
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(averageDeviation))
@@ -177,10 +176,11 @@ class ReferenceRegimeCalculator {
                 val high = close.highAt(index, period.highDays)
                 // 용어: 고점 대비 낙폭
                 val dropFromHigh = (today - high) / high
-                val decline = -round(dropFromHigh)
+                // 하락률(-낙폭)을 소수 여섯 자리로 반올림해 견준다. 하락률 ≤ a는 반올림한 낙폭 ≥ -a와 같고,
+                // HALF_UP 반올림은 부호에 대해 대칭이라 -round(낙폭) ≥ b는 round(-낙폭) ≥ b와 같다.
                 val score = when {
-                    decline <= period.shallowDrop -> 1.0
-                    decline >= period.deepDrop -> -1.0
+                    DecimalRounding.roundedAtLeast(dropFromHigh, -period.shallowDrop) -> 1.0
+                    DecimalRounding.roundedAtLeast(-dropFromHigh, period.deepDrop) -> -1.0
                     else -> 0.0
                 }
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(dropFromHigh))
@@ -188,7 +188,7 @@ class ReferenceRegimeCalculator {
             ScoringRule.AverageSlope -> {
                 val slope = close.averageAt(index, period.averageDays) /
                     close.averageAt(index - period.slopeDays, period.averageDays) - 1
-                val score = if (round(slope) >= 0.0) 1.0 else -1.0
+                val score = if (DecimalRounding.roundedAtLeast(slope, 0.0)) 1.0 else -1.0
                 IndicatorAssessment(indicator.id, score, IndicatorEvidence.RatioEvidence(slope))
             }
             is ScoringRule.HighIsGood -> {
@@ -213,19 +213,18 @@ class ReferenceRegimeCalculator {
     }
 
     // 그날이나 그 전의 가장 가까운 날의 값과 그 날짜. 시리즈 항목만 부른다.
-    private fun seriesValue(indicator: IndicatorRule, series: Map<String, ReferenceDailySeries>, day: LocalDate): Pair<Double, LocalDate> {
+    private fun seriesValue(indicator: IndicatorRule, series: Map<String, DailySeries>, day: LocalDate): Pair<Double, LocalDate> {
         val input = indicator.input as? IndicatorInput.Series
             ?: error("항목 ${indicator.id}의 점수 기준은 시리즈 값을 쓴다")
         val s = series.getValue(input.series.seriesId)
         val i = s.floorIndex(day)
         return s.values[i] to s.dates[i]
     }
+}
 
-    // 기준과 견주기 전에 소수 여섯 자리로 반올림한다(HALF_UP).
-    private fun round(value: Double): Double =
-        BigDecimal.valueOf(value).setScale(DECIMALS, RoundingMode.HALF_UP).toDouble()
-
-    private companion object {
-        const val DECIMALS = 6
-    }
+// 그 위치를 포함한 최근 count개 값의 최고. 부르는 쪽이 count개가 있는지 먼저 본다.
+private fun DailySeries.highAt(index: Int, count: Int): Double {
+    var high = values[index]
+    for (i in index - count + 1..index) if (values[i] > high) high = values[i]
+    return high
 }

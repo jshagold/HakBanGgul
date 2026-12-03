@@ -2,7 +2,7 @@ package com.hak.hakbanggul.feature.itemchart.domain
 
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 
 // 용어: 항목의 종류
 // 항목 하나의 종류와 그 항목을 그리는 데 드는 규칙 값. 규칙(MoodRules)에서의 자리로 가른다(ItemCatalog).

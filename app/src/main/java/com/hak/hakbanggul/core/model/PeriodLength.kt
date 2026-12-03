@@ -1,4 +1,4 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.core.model
 
 // 기간의 단위
 enum class PeriodUnit { MONTHS, YEARS }

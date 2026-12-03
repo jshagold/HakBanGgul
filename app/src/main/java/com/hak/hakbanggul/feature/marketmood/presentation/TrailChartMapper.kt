@@ -15,10 +15,10 @@ import com.hak.hakbanggul.core.ui.chart.ChartReference
 import com.hak.hakbanggul.core.ui.chart.ChartTouchPoint
 import com.hak.hakbanggul.core.ui.chart.ChartUiState
 import com.hak.hakbanggul.core.ui.chart.MiniChartUiState
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodRules
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.TrailPoint
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.TrailPoint
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import java.time.LocalDate
 import javax.inject.Inject

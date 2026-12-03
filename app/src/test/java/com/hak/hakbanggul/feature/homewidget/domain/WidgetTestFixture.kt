@@ -28,7 +28,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withMainWindow
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import java.time.Duration
@@ -158,7 +158,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
         val MIDDLE_50 = WidgetValuation(50, ValuationStage.MIDDLE)
 
         val ASSESSMENT_A = WidgetContent.Assessment(
-            com.hak.hakbanggul.feature.marketmood.domain.MarketStage.BULL,
+            com.hak.hakbanggul.feature.regime.domain.MarketStage.BULL,
             LocalDate.parse("2026-11-23"),
             MIDDLE_50,
             MIDDLE_50,
@@ -166,7 +166,7 @@ class WidgetTestFixture(private val testScope: TestScope) {
 
         // 나쁜 출처의 판정(받는 도중의 중간 판정과 같은 값)
         val ASSESSMENT_NEUTRAL = WidgetContent.Assessment(
-            com.hak.hakbanggul.feature.marketmood.domain.MarketStage.NEUTRAL,
+            com.hak.hakbanggul.feature.regime.domain.MarketStage.NEUTRAL,
             LocalDate.parse("2026-11-23"),
             MIDDLE_50,
             MIDDLE_50,

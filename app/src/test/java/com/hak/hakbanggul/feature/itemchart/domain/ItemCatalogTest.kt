@@ -1,7 +1,7 @@
 package com.hak.hakbanggul.feature.itemchart.domain
 
 import com.hak.hakbanggul.feature.marketmood.domain.DefaultMoodRules
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

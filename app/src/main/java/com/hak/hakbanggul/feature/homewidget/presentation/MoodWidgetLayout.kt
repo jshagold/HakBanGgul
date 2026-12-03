@@ -36,7 +36,7 @@ import com.hak.hakbanggul.core.ui.theme.AppColors
 import com.hak.hakbanggul.core.ui.theme.AppDimens
 import com.hak.hakbanggul.core.ui.theme.AppTypography
 import com.hak.hakbanggul.feature.homewidget.domain.WidgetRefreshButton
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.font.FontWeight as ComposeFontWeight

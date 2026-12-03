@@ -10,6 +10,7 @@ import com.hak.hakbanggul.core.network.ApiKeyAvailability.MISSING
 import com.hak.hakbanggul.feature.marketdata.domain.RefreshFailure
 import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hak.hakbanggul.core.ui.asString
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.broadRegime
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.months
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.otherRegime

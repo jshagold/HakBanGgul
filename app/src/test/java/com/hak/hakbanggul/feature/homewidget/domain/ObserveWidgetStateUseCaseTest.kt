@@ -21,12 +21,12 @@ import com.hak.hakbanggul.feature.marketdata.domain.FetchResult
 import com.hak.hakbanggul.feature.marketdata.domain.RefreshCondition
 import com.hak.hakbanggul.feature.marketdata.domain.RefreshState
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import java.time.LocalDate

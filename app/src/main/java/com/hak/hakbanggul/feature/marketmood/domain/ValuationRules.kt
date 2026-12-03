@@ -1,5 +1,6 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.core.model.PeriodLength
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 
 // 매매 판단의 규칙. 코드가 아니라 데이터로 둔다.

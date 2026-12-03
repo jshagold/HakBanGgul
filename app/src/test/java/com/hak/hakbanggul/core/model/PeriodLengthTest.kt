@@ -1,13 +1,13 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PeriodLengthTest {
 
-    // R-123, R-133, P-74 PeriodLength.months
+    // 시장 분위기 R-123, R-133, P-74 PeriodLength.months
     @Test
-    fun `R-123 기간의 달 수`() {
+    fun `시장 분위기 R-123 기간의 달 수`() {
         val lengths = listOf(
             PeriodLength(3, PeriodUnit.MONTHS),
             PeriodLength(6, PeriodUnit.MONTHS),

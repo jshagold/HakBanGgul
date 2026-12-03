@@ -4,6 +4,9 @@ import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withWindow
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.RegimeAssessment
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

@@ -30,7 +30,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketDataSnapshotUse
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodStatusUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.presentation.HeldDispatcher
 import java.time.Instant

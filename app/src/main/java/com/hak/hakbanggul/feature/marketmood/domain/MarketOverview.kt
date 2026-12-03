@@ -1,6 +1,10 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.TrailPoint
 import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.RegimeAssessment
 import java.time.LocalDate
 
 // 용어: 콘텐츠

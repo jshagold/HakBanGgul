@@ -18,6 +18,7 @@ import com.hak.hakbanggul.feature.marketdata.domain.RefreshMarketDataUseCase
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

@@ -27,7 +27,7 @@ import com.hak.hakbanggul.feature.marketdata.domain.RequestRefreshUseCase
 import com.hak.hakbanggul.feature.marketdata.domain.observeStoredSnapshot
 import com.hak.hakbanggul.feature.marketmood.domain.FakeMoodRulesRepository
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.HIGH_YIELD
@@ -40,7 +40,7 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withRegimeWeigh
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withSingleWindow
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMarketOverviewUseCase
 import com.hak.hakbanggul.feature.marketmood.domain.ObserveMoodUseCase
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import java.time.Instant

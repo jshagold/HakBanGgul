@@ -52,7 +52,7 @@ import com.hak.hakbanggul.core.ui.AppIcons
 import com.hak.hakbanggul.core.ui.asString
 import com.hak.hakbanggul.core.ui.chart.MiniChart
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 
 // 화면 다섯(첫 화면, 장세, 주가 위치, 금리 부담, 섹터)이 함께 그리는 카드와 조각.

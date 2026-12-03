@@ -1,6 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
+import com.hak.hakbanggul.feature.regime.domain.RegimeRules
 
 // 판정 규칙. 코드가 아니라 데이터로 둔다. 목록의 순서가 화면의 순서다.
 data class MoodRules(
@@ -18,17 +19,3 @@ data class MoodRules(
 
     fun target(id: String): MarketTarget? = targets().firstOrNull { it.id == id }
 }
-
-// 용어: 묶음
-data class IndicatorGroupRule(
-    val id: String,
-    val weight: Double,
-    val indicators: List<IndicatorRule>,
-)
-
-// 용어: 항목
-data class IndicatorRule(
-    val id: String,
-    val input: IndicatorInput,
-    val scoring: ScoringRule,
-)

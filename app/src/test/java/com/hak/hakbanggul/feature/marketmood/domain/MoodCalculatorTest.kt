@@ -7,6 +7,11 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.date
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withRegimeWeights
+import com.hak.hakbanggul.feature.regime.domain.GroupAssessment
+import com.hak.hakbanggul.feature.regime.domain.IndicatorAssessment
+import com.hak.hakbanggul.feature.regime.domain.IndicatorEvidence
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

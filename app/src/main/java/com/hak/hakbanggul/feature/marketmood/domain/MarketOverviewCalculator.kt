@@ -1,7 +1,10 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
 import com.hak.hakbanggul.core.model.DailyValue
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.Trailed
 import com.hak.hakbanggul.feature.marketdata.domain.MarketTarget
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
 import javax.inject.Inject
 
 // 받아 둔 값과 규칙으로 한 벌(모든 대상과 기간의 콘텐츠)을 내는 순수 계산기.

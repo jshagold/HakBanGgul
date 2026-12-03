@@ -3,7 +3,7 @@ package com.hak.hakbanggul.feature.itemchart.presentation
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.feature.itemchart.domain.ItemKind
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate

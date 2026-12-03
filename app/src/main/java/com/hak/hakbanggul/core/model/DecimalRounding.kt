@@ -1,4 +1,4 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.core.model
 
 import java.math.BigDecimal
 import java.math.RoundingMode

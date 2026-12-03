@@ -2,8 +2,8 @@ package com.hak.hakbanggul.feature.marketmood.presentation
 
 import com.hak.hakbanggul.R
 import com.hak.hakbanggul.core.ui.UiText
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate

@@ -1,4 +1,4 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -6,7 +6,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.random.Random
 
-// 버전업-006 단위 2: DecimalRounding의 답이 BigDecimal(소수 여섯 자리, HALF_UP)로 한 답과 같다.
+// 시장 분위기 버전업-006 단위 2: DecimalRounding의 답이 BigDecimal(소수 여섯 자리, HALF_UP)로 한 답과 같다.
 class DecimalRoundingTest {
 
     private fun bigRound(value: Double): Double = BigDecimal.valueOf(value).setScale(6, RoundingMode.HALF_UP).toDouble()
@@ -22,7 +22,7 @@ class DecimalRoundingTest {
     }
 
     @Test
-    fun `R-142 R-35 P-78 roundedAtLeast`() {
+    fun `장세 R-06 R-11, 장세 Plan P-03 roundedAtLeast`() {
         assertAtLeast(0.02, 0.02, true)
         assertAtLeast(0.0199995, 0.02, true)
         assertAtLeast(0.0199994999, 0.02, false)
@@ -45,7 +45,7 @@ class DecimalRoundingTest {
     }
 
     @Test
-    fun `R-142 R-74 R-75 P-78 roundScore`() {
+    fun `시장 분위기 R-74 R-75 R-142, 장세 Plan P-03 roundScore`() {
         val cases = listOf(
             12.5 to 13, 12.4999995 to 13, 12.4999994 to 12, 12.5000004 to 13, 12.49 to 12, 12.51 to 13,
             0.4999996 to 1, 0.4999994 to 0, 99.5 to 100, 0.0 to 0, 100.0 to 100, 29.9999995 to 30, 30.4999999 to 31, 69.5 to 70,
@@ -57,7 +57,7 @@ class DecimalRoundingTest {
     }
 
     @Test
-    fun `R-142 P-78 무작위 값`() {
+    fun `장세 R-11, 시장 분위기 R-142, 장세 Plan P-03 무작위 값`() {
         val random = Random(20261201)
         val thresholds = listOf(0.02, -0.02, -0.05, -0.1, 0.0, 0.05, 0.1)
         repeat(100_000) { i ->

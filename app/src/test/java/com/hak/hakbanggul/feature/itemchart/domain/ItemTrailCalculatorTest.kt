@@ -14,8 +14,8 @@ import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

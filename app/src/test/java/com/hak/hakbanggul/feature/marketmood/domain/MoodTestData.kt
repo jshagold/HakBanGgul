@@ -1,5 +1,7 @@
 package com.hak.hakbanggul.feature.marketmood.domain
 
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
 import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import java.time.LocalDate
 

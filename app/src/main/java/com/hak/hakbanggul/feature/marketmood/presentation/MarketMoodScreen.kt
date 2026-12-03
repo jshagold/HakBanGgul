@@ -63,7 +63,7 @@ import com.hak.hakbanggul.core.ui.SourceLabels
 import com.hak.hakbanggul.core.ui.UiText
 import com.hak.hakbanggul.core.ui.asString
 import com.hak.hakbanggul.core.ui.theme.HakBanGgulTheme
-import com.hak.hakbanggul.feature.marketmood.domain.MarketStage
+import com.hak.hakbanggul.feature.regime.domain.MarketStage
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationStage
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.noticeHigh
 import com.hak.hakbanggul.feature.marketmood.presentation.MoodPreviewData.noticeLow

@@ -1,4 +1,6 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.feature.regime.domain
+
+import com.hak.hakbanggul.core.model.PeriodLength
 
 // 용어: 장세
 // 장세의 규칙. 공식은 하나이고 기간(RegimePeriod)마다 숫자만 다르다.

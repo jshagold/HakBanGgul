@@ -12,8 +12,8 @@ import com.hak.hakbanggul.core.ui.chart.ChartNoData
 import com.hak.hakbanggul.feature.marketdata.domain.IndicatorSeries
 import com.hak.hakbanggul.feature.marketdata.domain.MarketDataTestData
 import com.hak.hakbanggul.feature.marketdata.domain.SeriesKind
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorInput
-import com.hak.hakbanggul.feature.marketmood.domain.IndicatorRule
+import com.hak.hakbanggul.feature.regime.domain.IndicatorInput
+import com.hak.hakbanggul.feature.regime.domain.IndicatorRule
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverview
 import com.hak.hakbanggul.feature.marketmood.domain.MarketOverviewCalculator
 import com.hak.hakbanggul.feature.marketmood.domain.MoodCalculator
@@ -22,10 +22,10 @@ import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataA
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.dataB
 import com.hak.hakbanggul.feature.marketmood.domain.MoodTestData.withWindow
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodLength
-import com.hak.hakbanggul.feature.marketmood.domain.PeriodUnit
-import com.hak.hakbanggul.feature.marketmood.domain.RegimeCalculator
-import com.hak.hakbanggul.feature.marketmood.domain.ScoringRule
+import com.hak.hakbanggul.core.model.PeriodLength
+import com.hak.hakbanggul.core.model.PeriodUnit
+import com.hak.hakbanggul.feature.regime.domain.RegimeCalculator
+import com.hak.hakbanggul.feature.regime.domain.ScoringRule
 import com.hak.hakbanggul.feature.marketmood.domain.ValuationCalculator
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

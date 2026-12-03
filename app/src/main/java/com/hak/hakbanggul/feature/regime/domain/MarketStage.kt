@@ -1,4 +1,4 @@
-package com.hak.hakbanggul.feature.marketmood.domain
+package com.hak.hakbanggul.feature.regime.domain
 
 // 용어: 단계
 // 지금 장의 단계
